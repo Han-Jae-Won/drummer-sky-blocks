@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const [w, h, name] = process.argv.slice(2), br = await chromium.launch(), pg = await br.newPage({ viewport: { width: +w, height: +h } });
-  pg.on('pageerror', e => console.log('ERR', e.message)); await pg.goto('file://' + path.resolve(__dirname, '../src/index.html')); await pg.waitForTimeout(400);
+  pg.on('pageerror', e => console.log('ERR', e.message)); await pg.addInitScript({ path: path.resolve(__dirname, 'dev.js') }); await pg.goto('file://' + path.resolve(__dirname, '../src/index.html')); await pg.waitForTimeout(400);
   const shot = n => pg.screenshot({ path: `shots/${name}-${n}.png` }), menu = () => pg.waitForFunction(() => __game.mode === 'menu');
   await pg.click('#hp'); for (const i of [1, 2, 0]) await pg.locator('.tab').nth(i).click(); await pg.click('.go'); await pg.click('.go');
   for (let b = 0; b < 10; b++) {

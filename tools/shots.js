@@ -4,7 +4,7 @@ const { chromium } = require('playwright'), path = require('path');
   const [w, h, name, b = '-', times = '0,3,7'] = process.argv.slice(2);
   const br = await chromium.launch(), pg = await br.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: 1, ignoreHTTPSErrors: false });
   pg.on('pageerror', e => console.log('ERR', e.message)); pg.on('console', m => m.type() === 'error' && console.log('CON', m.text()));
-  await pg.goto('file://' + path.resolve(__dirname, '../src/index.html')); await pg.waitForTimeout(900);
+  await pg.addInitScript({ path: path.resolve(__dirname, 'dev.js') }); await pg.goto('file://' + path.resolve(__dirname, '../src/index.html')); await pg.waitForTimeout(900);
   if (b[0] === 'h') { await pg.click('#hp'); await pg.click(`.tab >> nth=${b[1]}`); await pg.waitForTimeout(250); await pg.screenshot({ path: `shots/${name}.png` }); console.log(name, await pg.evaluate(() => { const o = document.getElementById('ov'); return o.scrollHeight - o.clientHeight + ' ' + Math.round(o.firstElementChild.getBoundingClientRect().top); })); return br.close(); }
   if (b === '-') { await pg.screenshot({ path: `shots/${name}.png` }); return br.close(); }
   await pg.evaluate(b => {

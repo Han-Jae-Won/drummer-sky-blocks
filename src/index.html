@@ -32,7 +32,8 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #ov.on{display:grid;grid-template-columns:minmax(0,780px)}#ov>*{justify-self:center}
 body:has(#ov.on) .btn,body:has(#ov.on) #hand{visibility:hidden}
 #ov.help p{font-size:14px;line-height:1.25}#ov.help .go{min-height:46px;padding:9px 26px;font-size:20px}
-#ov.title{background:none;grid-template-rows:calc(40vh - 8px) auto auto auto;align-content:start}
+#snd{min-height:0}#snd:empty{display:none}
+#ov.title{background:none;grid-template-rows:calc(40vh - 8px) auto auto auto auto;align-content:start}
 #ov.title h1{align-self:start;margin-top:1vh;color:#fff3dc;-webkit-text-stroke:9px #2b1512;paint-order:stroke fill}
 h1{font-size:clamp(42px,11vmin,84px);line-height:1;margin:0}h2{font-size:clamp(32px,7vmin,46px);line-height:1.05;margin:0}p{margin:0}
 .go{background:#ff8a3d;color:#2b1512;border:2px solid #2b1512;border-radius:14px;box-shadow:0 5px 0 #2b1512;font:400 24px/1 Jua,sans-serif;padding:14px 30px;min-height:54px}
@@ -50,8 +51,8 @@ h1{font-size:clamp(42px,11vmin,84px);line-height:1;margin:0}h2{font-size:clamp(3
 .it{border-radius:10px;padding:4px 4px 6px;display:grid;justify-items:center;align-content:start;font-size:13px;line-height:1.2}.it b{font-size:17px}.it i img{height:min(7.6vh,84px);margin-right:-6px}.it i svg{width:24px}.four .it i img{height:min(9vh,92px)}
 .tips{display:grid;gap:5px;text-align:left;width:100%}.tips b{color:#ffd15c;font-size:18px;margin-right:8px}
 .set{display:grid;grid-template-columns:auto 200px;gap:10px 14px;align-items:center}input[type=range]{height:30px;accent-color:#ff8a3d;touch-action:auto}
-#dev{position:fixed;right:8px;top:8px;width:min(310px,calc(100vw - 16px));background:#26282a;color:#f4f4f1;border-radius:10px;padding:12px;display:none;font-size:14px;gap:7px;z-index:5}
-#dev.on{display:grid}#dev label{display:grid;grid-template-columns:7.5em 1fr 3.4em;gap:6px;align-items:center}#dev input{width:100%}#dev button{background:#4b4f53;border-radius:7px;min-height:40px;padding:0 10px;flex:1}
+@media(max-width:480px){#ov.title .row{gap:8px;flex-wrap:nowrap}#ov.title .go{padding:12px 18px;font-size:22px;white-space:nowrap}#ov.title .alt{padding:8px 13px;white-space:nowrap}}
+@media(max-width:480px) and (max-height:680px){#ov.title{gap:7px;padding-top:8px;grid-template-rows:calc(40vh - 12px) auto auto auto auto}#ov.title .how svg{max-height:10.5vh}#ov.title .how{gap:5px}}
 @media(min-aspect-ratio:1/1){.how{grid-template-columns:repeat(3,minmax(0,1fr))}.how div{grid-template-columns:1fr;padding:6px;text-align:center;justify-items:center;gap:3px}.how svg{width:auto;max-width:100%;height:20vh;max-height:none}#ov.title{grid-template-rows:calc(46vh - 8px) auto auto auto;gap:9px}#ov.on.title h1{justify-self:start;margin-top:5vh}.grid{grid-template-columns:repeat(6,minmax(0,1fr))}.grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}.it i img{height:min(15vh,110px)}.tips{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:900px) and (min-height:600px){.card .top{font-size:22px;padding:6px 0}.card .tip{font-size:16px;padding-bottom:8px}.card svg{max-width:78px}.pick{font-size:17px}.pick i img{height:130px}}
 @media(max-height:460px){#ov{gap:6px;padding:8px}#ov.title{gap:5px}.how div{font-size:13px;line-height:1.15}.how b{font-size:16px}.how svg{height:17vh}.go{padding:8px 26px;min-height:44px;font-size:20px}.alt{padding:6px 16px;min-height:44px}.pick i img{height:60px}.foe img{height:18vh}.tab{min-height:38px}.tips{font-size:13px;line-height:1.2}.tips b{font-size:15px}}
@@ -70,6 +71,6 @@ h1{font-size:clamp(42px,11vmin,84px);line-height:1;margin:0}h2{font-size:clamp(3
 <div id="hand"></div>
 <button class="btn" id="bPause" aria-label="잠깐 멈추기"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="#2b1512"/></svg></button>
 <button class="btn" id="bDrop" aria-label="바로 내려놓기"><svg viewBox="0 0 24 24"><path d="M10 3h4v9h5l-7 7-7-7h5zM4 20h16v2H4z" fill="#2b1512"/></svg>내리기</button>
-<div id="ov"></div><div id="dev"></div>
+<div id="ov"></div>
 <script src="core.js"></script><script src="art.js"></script><script src="sound.js"></script><script src="app.js"></script>
 </body></html>

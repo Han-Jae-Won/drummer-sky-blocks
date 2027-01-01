@@ -8,7 +8,7 @@
 
   // ---------- 조절판 숫자 ----------
   const BASE = { speed: 1, win: 1, shake: 1, stop: 3, lag: 0, bounce: 1 };
-  let tune = Object.assign({}, BASE, store.get('bk-tune'));
+  const tune = Object.assign({}, BASE, window.__dev && store.get('bk-tune'));
 
   const HOT = '#ff8a3d', LOOK = Art.LOOK, UI = [['#1f5a4c', '#123a33'], ['#1d4a63', '#112c40'], ['#5a1f2b', '#33101a']];
   LOOK.e4b = Object.assign({}, LOOK.e4, { c: '#d98a3a', hc: '#3a8a94' });
@@ -131,7 +131,7 @@
       case 'saved': shakeA = .9; say('병사들이 천장을 받쳤다! 체력 -2', 3); Sound.play('block'); for (let y = 6; y < ROWS; y++) fx.push({ k: 'flash', y, t: now(), d: .4 }); break;
       case 'tired': if (e.n < .3) say('적이 지쳤다! 더 크게 밀린다', 3); vis.tired = 1; break;
       case 'crack': vis.crack = now(); shakeA = .8; Sound.play('crack'); say('방패가 깨졌다! 지금 돌격', 3); for (let i = 0; i < 14; i++) fx.push({ k: 'dust', t: now(), d: rand(.4, .8), x: enemyX() - 1.3, y: rand(.5, 3), vx: rand(-4, 2), vy: rand(1, 6), s: rand(.08, .2), c: i % 2 ? '#f7d774' : '#e0982a' }); break;
-      case 'tempo': { const o = T; setTempo(); gt *= T / o; say('장수가 화났다! 북이 빨라진다', 3); Sound.play('warn', .3); break; }
+      case 'tempo': { const o = T; setTempo(); gt *= T / o; say('장수가 화났다! 북이 빨라진다', 3); Sound.play('roar', .3); break; }
       case 'win': endAt = Math.max(now(), vis.lastHit || 0) + .05; break;
       case 'lose': endAt = now() + .5; Sound.play('lose'); break;
     }
@@ -159,16 +159,17 @@
   const cell = (x, y, c, s) => g.drawImage(Art.tile(c, s * dpr / 2), x, y, s, s);
   const pill = (x, y, w, h, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, h / 2); g.fill(); };
   const blinks = {}; const blink = (id, t) => { const b = blinks[id] || (blinks[id] = t + 1); if (t > b + .13) blinks[id] = t + rand(1.4, 4.6); return t > b; };
-  // 병사는 한 번 그려 두고 꺼내 쓴다(달리기 8장, 서기 1장)
-  let sprites = {};
+  // 병사는 한 번 그려 두고 꺼내 쓴다(달리기 16장, 서기 1장)
+  let sprites = {}; const RUN = 16, SOLD = 1.22, STEP = Art.stride({}, 'charge') * SOLD; // 한 바퀴에 나아가는 거리(m)
+  const sunSide = () => { const s = SC().sun; return s ? (s[0] > .3 ? 1 : -1) : 0; };
   const KIND = { r: Object.assign({}, LOOK.spear, { c: '#d8432f', hc: '#e9967f' }), b: Object.assign({}, LOOK.spear, { c: '#2f74cc', hc: '#9cc0ea' }), y: Object.assign({}, LOOK.spear, { c: '#efb22c', hc: '#f7dc96' }) };
   function spr(id, f) {
-    const k = id + f; if (sprites[k]) return sprites[k]; const s = L.u * 1.22 * dpr, c = document.createElement('canvas'); c.width = Math.ceil(s * 3); c.height = Math.ceil(s * 2.3); const x = c.getContext('2d'); x.translate(c.width * .42, c.height * .97); x.scale(s, s);
-    const run = f < 0 ? null : f / 8 * Math.PI * 2, bow = id === 'bow'; Art.fig(x, KIND[id] || LOOK[id], run === null ? { t: 1, a: .7, w: bow ? -.2 : -1.25, b: .6, draw: .3, bounce: SC().path } : { t: 1, run, lean: .2, a: .35 + Math.sin(run) * .2, w: bow ? -.2 : -.12, b: .2 - Math.sin(run) * .5, draw: 1, face: 'yell', bounce: SC().path }); return sprites[k] = c;
+    const k = id + f; if (sprites[k]) return sprites[k]; const s = L.u * SOLD * dpr, c = document.createElement('canvas'); c.width = Math.ceil(s * 3); c.height = Math.ceil(s * 2.3); const x = c.getContext('2d'); x.translate(c.width * .42, c.height * .97); x.scale(s, s);
+    const run = f < 0 ? null : f / RUN * Math.PI * 2, bow = id === 'bow'; Art.fig(x, KIND[id] || LOOK[id], run === null ? { t: 1, a: .7, w: bow ? -.2 : -1.25, b: .6, draw: .3, bounce: SC().path, sun: sunSide(), sunc: SC().sun && SC().sun[2] } : { t: 1, run, lean: .2, a: .35 + Math.sin(run) * .2, w: bow ? -.2 : -.12, b: .2 - Math.sin(run) * .5, draw: 1, face: 'yell', bounce: SC().path, sun: sunSide(), sunc: SC().sun && SC().sun[2] }); return sprites[k] = c;
   }
   const SC = () => Art.SCN[G ? G.b : 9];
   function soldier(id, x, y, f, sc = 1, rot = 0) { const c = spr(id, f), w = c.width / dpr * sc, h = c.height / dpr * sc; g.save(); g.translate(fieldX(x), ground() - y * L.u); g.rotate(rot); g.drawImage(c, -w * .42, -h * .97, w, h); g.restore(); }
-  function shadow(x, w, y = 0) { g.fillStyle = 'rgba(30,12,10,.28)'; g.beginPath(); g.ellipse(fieldX(x), ground() + 2, w * L.u * (1 - y * .3), L.u * .09, 0, 0, 7); g.fill(); }
+  function shadow(x, w, y = 0) { g.fillStyle = 'rgba(30,12,10,.28)'; g.beginPath(); g.ellipse(fieldX(x) - sunSide() * w * L.u * .3, ground() + 2, w * L.u * 1.15 * (1 - y * .3), L.u * .09, 0, 0, 7); g.fill(); }
   const stD = { t: 0 }, stE = { t: 0 }, stF = { t: 0 };
   function figAt(x, y, s, flip, look, pose) { g.save(); g.translate(x, y); g.scale(flip ? -s : s, s); Art.fig(g, look, pose); g.restore(); }
   function drumBody(x, y, s, sq) { // 큰북: 붉은 옻칠 통, 가죽, 징
@@ -182,7 +183,7 @@
     const u = L.u, x = fieldX(.72), y = ground(), since = t - vis.drum, hit = since < .2 ? 1 - since / .2 : 0, hurt = t - vis.hurt < .35, s = u * 1.42;
     const lift = ease(cl(1 - Math.abs(ph - .5) * 2)), k = hit ? .1 : lift, joy = G.over === 'win' && t > endAt, face = hurt ? 'hurt' : joy ? 'joy' : vis.grade && t - vis.grade.t < .35 && vis.grade.ok ? 'joy' : 'ok'; // 어깨 → 팔 → 북채 순서로 늦게 따라온다
     const late = ease(cl(1 - Math.abs(((ph + .93) % 1) - .5) * 2)); shadow(.75, .45); shadow(1.62, .7);
-    figAt(x, y, s, 0, LOOK.drum, { t, st: stD, br: Math.sin(t * 2), blink: blink('d', t), look: Math.sin(t * .6), head: -.05 + lift * .08 - hit * .1, face, lean: hurt ? -.2 : .04 + (hit ? .05 : -lift * .04), a: joy ? -1.3 : .45 - k * 1.5, w: joy ? -1.2 : .35 - (hit ? 0 : late) * 1.5, b: joy ? -1 : .3 - (hit ? .15 : late) * 1.2, w2: joy ? -1.1 : .3 - late * 1.3, v: hurt ? 2 : 0, bounce: tune.bounce ? SC().path : null });
+    figAt(x, y, s, 0, LOOK.drum, { t, st: stD, br: Math.sin(t * 2), blink: blink('d', t), look: Math.sin(t * .6), head: -.05 + lift * .08 - hit * .1, face, lean: hurt ? -.2 : .04 + (hit ? .05 : -lift * .04), a: joy ? -1.3 : .45 - k * 1.5, w: joy ? -1.2 : .35 - (hit ? 0 : late) * 1.5, b: joy ? -1 : .3 - (hit ? .15 : late) * 1.2, w2: joy ? -1.1 : .3 - late * 1.3, v: hurt ? 2 : 0, sun: sunSide(), sunc: SC().sun && SC().sun[2], bounce: tune.bounce ? SC().path : null });
     drumBody(fieldX(1.62), y, u * 1.12, hit * .12);
     if (hit) { g.lineWidth = 3; for (let i = 0; i < 2; i++) { g.globalAlpha = hit * (1 - i * .4); g.strokeStyle = i ? '#fff3dc' : HOT; g.beginPath(); g.ellipse(fieldX(1.62), y - u * 1.05, u * (.6 + (1 - hit) * (.9 + i * .5)), u * (.2 + (1 - hit) * (.3 + i * .15)), 0, 0, 7); g.stroke(); } g.globalAlpha = 1; }
   }
@@ -190,7 +191,7 @@
     const u = L.u, y = ground(), sw = t - vis.swing - off * .08, wind = vis.wind ? (4 - vis.wind) / 3 : 0, white = t - vis.white < .07, S = s * u / 1.6, lunge = sw >= 0 && sw < .4 ? Math.sin(cl(sw / .4) * Math.PI) * 1.9 : 0, bow = look.wp === 'bow', tr = vis.wind === 1 ? Math.sin(t * 50) * .04 : 0;
     const swing = sw >= 0 && sw < .3, k = swing ? cl(sw / .1) : 0, hurt = vis.kx > .12 || over; shadow(x - lunge + .05, .32 * s, 0);
     const pose = { t: t + off, st: stE[id] || (stE[id] = { t: 0 }), br: Math.sin(t * 1.5 + off) * 1.4, blink: blink(id, t), look: Math.sin(t * .5 + off), head: -vis.kx * .25, lean: cl(-vis.kx * .35, -.45, .1) - wind * .1 + (swing ? .28 : 0), face: hurt ? 'hurt' : vis.wind || swing ? 'yell' : 'ok', run: away ? t * 15 : null, v: away ? -2 : lunge * 2 - vis.kv * .1,
-      a: bow ? .15 : swing ? -1.9 + k * 2.3 : .55 - wind * 2.5 + tr, w: bow ? -.12 : swing ? -2.2 + k * 2.3 : -1.05 - wind * 1.1 + tr, b: bow ? .1 : swing ? .1 : .7 - wind * .9, w2: -.9 - wind * .5, draw: bow ? (swing ? 0 : .25 + wind * .9) : 0, fire: G.nextAtk === 'fire', bounce: tune.bounce ? SC().path : null };
+      a: bow ? .15 : swing ? -1.9 + k * 2.3 : .55 - wind * 2.5 + tr, w: bow ? -.12 : swing ? -2.2 + k * 2.3 : -1.05 - wind * 1.1 + tr, b: bow ? .1 : swing ? .1 : .7 - wind * .9, w2: -.9 - wind * .5, draw: bow ? (swing ? 0 : .25 + wind * .9) : 0, fire: G.nextAtk === 'fire', sun: -sunSide() * (away ? -1 : 1), sunc: SC().sun && SC().sun[2], bounce: tune.bounce ? SC().path : null };
     g.save(); if (white) g.filter = 'brightness(3) saturate(.2)'; const X = fieldX(x - lunge);
     if (over) { g.translate(X, y); g.rotate(ease(cl(over * 1.7)) * 1.35); g.globalAlpha = cl(3.2 - over * 1.8); g.translate(-X, -y); } figAt(X, y, S, !away, look, pose); g.restore();
     return [X, y - S * 1.75];
@@ -205,7 +206,7 @@
     g.save(); g.beginPath(); g.rect(f.x, f.y, f.w, f.h); g.clip();
     const zoom = over && !calm ? 1 + .28 * Math.sin(cl(over / 1.5) * Math.PI) : 1; if (zoom > 1) { g.translate(fieldX(x), gy); g.scale(zoom, zoom); g.translate(-fieldX(x), -gy); } // 마지막 한 방은 가까이
     g.drawImage(bgC, f.x, f.y, f.w, f.h);
-    if (G.cfg.zone === 1) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; for (let i = 0; i < 12; i++) { const yy = gy - u * (.15 + (i % 4) * .2), q = ((i * 1.73 * u + t * u * (.3 + i % 3 * .15) * (G.flowDir || 1)) % (f.w + u) + f.w + u) % (f.w + u) - u * .5; g.globalAlpha = .5 + .5 * Math.sin(t * 2 + i); g.beginPath(); g.moveTo(f.x + q, yy); g.quadraticCurveTo(f.x + q + u * .2, yy - 3, f.x + q + u * .45, yy); g.stroke(); } g.globalAlpha = 1; }
+    Art.river(g, G.b, f.x, gy, f.w, t, u, G.flowDir || 1);
     const look = LOOK['e' + G.b]; let hd = null;
     if (vis.giant && vis.giantGo && t > vis.giantGo) { const d = t - vis.giantGo; enemy(t, x + Math.max(0, d - .5) * 5, 4.1, 0, d > .5, LOOK.e9); if (d > 1.3) { vis.giant = false; vis.giantGo = 0; vis.enter = t; } }
     else if (vis.giant) hd = enemy(t, x, 4.1, 0, 0, LOOK.e9);
@@ -235,9 +236,9 @@
     if (e.hero) { const x = 2 + (ex - 1.2 - 2) * k0 * k0 - Math.max(0, after) * 2, y = after > 0 ? Math.max(0, after * 3 - after * after * 8) : Math.sin(a * Math.PI) * .3, sw = cl((a - .85) / .15); g.globalAlpha = cl(1.5 - after * 2.5); shadow(x, .6); figAt(fieldX(x), ground() - y * L.u, L.u * 1.75, 0, LOOK[e.hero], { t, st: stF, run: after > 0 ? null : t * 16, lean: .22, a: -1.6 + sw * 2.1, w: LOOK[e.hero].wp === 'bow' ? -.1 : -1.9 + sw * 2, b: .1, draw: 1 - sw, face: 'yell', v: 2 }); g.globalAlpha = 1; }
     for (const m of e.units) {
       if (m.from && a < .4) { const k = ease(a / .4), sx = fieldX(m.x), sy = ground() - .7 * L.u, x = m.from[0] + (sx - m.from[0]) * k, y = m.from[1] + (sy - m.from[1]) * k - Math.sin(k * Math.PI) * 40, s = L.c * (1 - k * .4); g.save(); g.translate(x, y); g.rotate(k * (m.j - .5) * 4); g.drawImage(Art.tile(m.c, L.c * dpr / 2), -s / 2, -s / 2, s, s); g.restore(); continue; }
-      const k = k0, end = ex - 1 - m.j * .5; let x = m.x + (end - m.x) * k * k, y = Math.abs(Math.sin(k * 9 + m.j * 6)) * .12, r = 0;
+      const k = k0, end = ex - 1 - m.j * .5; let x = m.x + (end - m.x) * k * k, y = 0, r = 0;
       if (after > 0) { x -= after * (2 + m.j * 3); y = Math.max(0, after * (3 + m.j * 2) - after * after * 9); r = -after * (2 + m.j * 5); g.globalAlpha = cl(1.3 - after * 2.3); }
-      soldier(m.id, x, y, ((k * 26 + m.j * 8) | 0) % 8, 1, r); g.globalAlpha = 1;
+      soldier(m.id, x, y, (((x - m.x) / STEP + m.j) * RUN | 0) % RUN, 1, r); g.globalAlpha = 1;
     }
   }
   function page() { // 보드 둘레: 지역 색 창살 무늬
@@ -287,12 +288,12 @@
     if (titleOn || !G) { g.setTransform(dpr, 0, 0, dpr, 0, 0); drawTitle(t); return; }
     if (mode === 'play') {
       gt += dt; const lag = Sound.lag;
-      while (!G.over && kSound * T - gt < .15 + lag) { const d = kSound * T - gt - lag; if (kSound <= 0) Sound.play('rim', d); else Sound.beat(run.b, kSound, d, T, G.level); kSound++; }
+      while (!G.over && kSound * T - gt < .15 + lag) { const d = kSound * T - gt - lag; if (kSound <= 0) Sound.play('rim', d); else Sound.beat(run.b, kSound, d, T, G.level, G.cd <= 4 && G.cd > 1 ? G.cd - 1 : 0); kSound++; }
       while (!G.over && (gt >= kNext * T || gt >= kEnd * T + RULE.lockAt * T)) {
         if (kEnd < kNext) { if (gt < kEnd * T + RULE.lockAt * T) break; G.beatEnd(); kEnd++; } else { G.beat(); kNext++; }
         handle(); drawHand();
       }
-      if (G.over && t > endAt + (G.over === 'win' ? 1.5 : .7)) { mode = 'menu'; G.over === 'win' ? won() : lost(); }
+      if (G.over && t > endAt + (G.over === 'win' ? 1.5 : .7)) { mode = 'menu'; Sound.place(null); G.over === 'win' ? won() : lost(); }
     }
     const beatPos = gt / T, ph = ((beatPos % 1) + 1) % 1, near = Math.abs(beatPos - Math.round(beatPos)) * T <= W && gt > .5 * T && !G.acted;
     hand.classList.toggle('hot', near && mode === 'play');
@@ -337,10 +338,14 @@
     titleOn = false; G = new Game({ b, deck: run.deck, hp: run.hp, seed: run.seed, hard, tries: run.tries }); G.b = b; bgK = pageK = ''; setTempo();
     gt = -3.4 * T; kNext = 1; kEnd = 1; kSound = -2; fx = []; handKey = ''; hand.innerHTML = ''; goalN = -1; endAt = 0; dropAt = 0;
     vis = { px: G.p.x, py: G.p.y, hp: G.ehpMax, kx: 0, kv: 0, q: 0, drum: -9, hurt: -9, swing: -9, white: -9, join: -9, up: -9, types: [], giant: G.giant, wind: 0, lastHit: 0 };
-    G.take(); layout(); drawHand(); close(); mode = 'play'; say(b ? `${b + 1}전투 · ${G.cfg.place}` : '하늘에서 블록이 떨어진다!', 3);
+    G.take(); layout(); drawHand(); close(); mode = 'play'; Sound.place(b); say(b ? `${b + 1}전투 · ${G.cfg.place}` : '하늘에서 블록이 떨어진다!', 3);
   }
   function open(html, c = '') { ov.innerHTML = html; ov.className = 'on ' + c; const f = ov.querySelector('.go'); if (f) f.focus({ preventScroll: true }); }
   function close() { ov.className = ''; ov.innerHTML = ''; }
+  function soundTest(el) { // 눌러서 소리를 확인: 막혔으면 막혔다고 알려 준다
+    Sound.start(); if (!(Sound.music > .05)) Sound.music = .8; if (!(Sound.fx > .05)) Sound.fx = .9; store.set('bk-vol', [Sound.music, Sound.fx]);
+    const msg = ov.querySelector('#snd'); msg.textContent = '소리를 켜는 중…'; setTimeout(() => { if (Sound.ready) { Sound.play('hit', 0, 1); Sound.play('up', .5); Sound.play('good', 1, 5); msg.textContent = '둥! 소리가 들려? 안 들리면 기기의 미디어 소리를 올려 줘.'; } else msg.textContent = '이 화면이 소리를 막고 있어. 크롬 같은 브라우저로 열어 줘.'; if (el) el.blur(); }, 500);
+  }
   const on = (sel, fn) => ov.querySelectorAll(sel).forEach((el, i) => el.addEventListener('click', () => { Sound.start(); fn(i, el); }));
   const newRun = () => ({ b: 0, deck: startDeck(), hp: MAXHP, tries: 0, taps: 0, ok: 0, best: 0, maxHit: 0, falls: 0, sec: 0 });
   const TI = (x, y, c, k = '', s = 15) => `<image class="${k}" href="${Art.tile(c, 24).toDataURL()}" x="${x}" y="${y}" width="${s}" height="${s}"/>`, MAN = (id, x, y, s, k = '', flip) => `<g class="${k}"><image href="${Art.portrait(id, flip ? { flip: 1 } : {})}" x="${x}" y="${y}" width="${s}" height="${s}"/></g>`;
@@ -350,9 +355,9 @@
 <div><svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#f2c879"/><rect y="66" width="120" height="10" fill="#b0783f"/>${MAN('cook', -4, 32, 36, 'a-1')}${[20, 34].map(x => MAN('bow', x, 32, 36, 'a-2')).join('')}${[56, 68, 80, 90].map((x, i) => MAN(['shield', 'flag', 'spear', 'wood'][i], x - 4, 32, 36, 'a-3')).join('')}<g font-family="Jua" font-size="17" text-anchor="middle" fill="#2b1512"><text x="13" y="24">1</text><text x="44" y="24">2배</text><text x="90" y="25" font-size="25" fill="#a8281a">8배!</text></g></svg><p><b>이어 치면 강해져</b>약한 카드일수록 좋아</p></div></div>`;
   const KEYS = matchMedia('(pointer:fine)').matches ? '키보드: ← → 밀기, ↑ 돌리기, 스페이스 도움, ↓ 내리기' : '';
   function title() {
-    const saved = store.get('bk-run'), can = saved && saved.b > 0 && saved.b < BATTLES.length; mode = 'menu'; titleOn = true; G = null; pageK = ''; hand.innerHTML = ''; handKey = '';
-    open(`<h1>북잡이와 하늘블록</h1>${how()}<div class="row"><button class="go">북 치러 가기</button>${can ? `<button class="alt" id="cont">${saved.b + 1}전투부터 잇기</button>` : ''}<button class="alt" id="hp">도움말</button></div>${KEYS ? `<p class="sub">${KEYS}</p>` : ''}`, 'title');
-    on('.go', fresh); on('#cont', () => { run = saved; begin(run.b, run.hard); }); on('#hp', () => help(title));
+    const saved = store.get('bk-run'), can = saved && saved.b > 0 && saved.b < BATTLES.length; mode = 'menu'; titleOn = true; G = null; Sound.place(null); pageK = ''; hand.innerHTML = ''; handKey = '';
+    open(`<h1>북잡이와 하늘블록</h1>${how()}<div class="row"><button class="go">북 치러 가기</button>${can ? `<button class="alt" id="cont">${saved.b + 1}전투부터 잇기</button>` : ''}<button class="alt" id="hp">도움말</button><button class="alt" id="st">소리</button></div><p class="sub" id="snd" role="status"></p>${KEYS ? `<p class="sub">${KEYS}</p>` : ''}`, 'title');
+    on('.go', fresh); on('#cont', () => { run = saved; begin(run.b, run.hard); }); on('#hp', () => help(title)); on('#st', (i, el) => soundTest(el));
   }
   function help(back, tab = 0) { // 그림 도움말: 치는 법, 카드, 적 공격
     const item = (pic, n, d, c = '') => `<div class="it ${c}">${pic}<b>${n}</b><span>${d}</span></div>`, im = (id, o) => `<img src="${Art.portrait(id, o)}" alt="">`, T3 = ['치는 법', '카드', '적 공격'];
@@ -363,11 +368,11 @@
   }
   function pause() { if (mode !== 'play') return; mode = 'pause'; pauseMenu(); }
   function pauseMenu() {
-    open(`<h2>잠깐 쉬기</h2><div class="row"><button class="go">이어 하기</button><button class="alt" id="hp">도움말</button></div><div class="set"><label for="vM">음악</label><input id="vM" type="range" min="0" max="1" step=".05" value="${Sound.music}"><label for="vF">효과음</label><input id="vF" type="range" min="0" max="1" step=".05" value="${Sound.fx}"></div><div class="row"><button class="alt" id="tp">짧은 팁 ${tipsOn ? '끄기' : '켜기'}</button><button class="alt" id="dv">조절판</button><button class="alt" id="home">처음으로</button></div><p class="sub">조절판은 만드는 동안만 있고 완성판에서는 빠져요.</p>`);
-    on('.go', resume); on('#hp', () => help(pauseMenu)); on('#tp', (i, el) => { tipsOn = !tipsOn; store.set('bk-tips', tipsOn ? 1 : 0); el.textContent = '짧은 팁 ' + (tipsOn ? '끄기' : '켜기'); }); on('#dv', dev); on('#home', title);
+    open(`<h2>잠깐 쉬기</h2><div class="row"><button class="go">이어 하기</button><button class="alt" id="hp">도움말</button></div><div class="set"><label for="vM">음악</label><input id="vM" type="range" min="0" max="1" step=".05" value="${Sound.music}"><label for="vF">효과음</label><input id="vF" type="range" min="0" max="1" step=".05" value="${Sound.fx}"></div><div class="row"><button class="alt" id="tp">짧은 팁 ${tipsOn ? '끄기' : '켜기'}</button><button class="alt" id="st">소리 확인</button><button class="alt" id="home">처음으로</button></div><p class="sub" id="snd" role="status"></p>`);
+    on('.go', resume); on('#hp', () => help(pauseMenu)); on('#st', (i, el) => soundTest(el)); on('#tp', (i, el) => { tipsOn = !tipsOn; store.set('bk-tips', tipsOn ? 1 : 0); el.textContent = '짧은 팁 ' + (tipsOn ? '끄기' : '켜기'); }); on('#home', title);
     $('vM').oninput = e => { Sound.music = +e.target.value; store.set('bk-vol', [Sound.music, Sound.fx]); }; $('vF').oninput = e => { Sound.fx = +e.target.value; store.set('bk-vol', [Sound.music, Sound.fx]); }; $('vF').onchange = () => Sound.play('good', 0, 4); $('vM').onchange = () => Sound.play('rim');
   }
-  function resume() { $('dev').className = ''; close(); gt = (kNext - 2.6) * T; kSound = kNext - 2; mode = 'play'; say('다시 박자를 들어 봐', 1.5); }
+  function resume() { close(); gt = (kNext - 2.6) * T; kSound = kNext - 2; mode = 'play'; say('다시 박자를 들어 봐', 1.5); }
   const cardBtn = (c, x = '') => `<button class="pick${CARDS[c.id].weak ? '' : ' strong'}"><b>${CARDS[c.id].name}${stars(c.lv)}</b><i><img src="${Art.portrait(c.id)}" alt="">${art(c.id)}</i><span>${tipOf(c)}</span>${x}</button>`;
   const foe = (b, p) => `<img src="${Art.portrait('e' + b, { flip: 1, w: 260, h: 260, s: 96, x: .5, p })}" alt="">`, boy = (face, p) => `<img src="${Art.portrait('drum', { w: 260, h: 260, s: 112, x: .5, p: Object.assign({ face }, p) })}" alt="">`;
   function tally() { run.best = Math.max(run.best, G.best); run.maxHit = Math.max(run.maxHit, G.stat.maxHit); run.sec += G.stat.beats * T; }
@@ -393,19 +398,8 @@
     open(`<h2>첫 동료 고르기</h2><div class="row">${o.map(c => cardBtn(c)).join('')}</div>`); on('.pick', i => { run.deck.push(o[i]); begin(0, false); });
   }
 
-  // ---------- 조절판(개발용) ----------
-  const SL = [['speed', '박자 빠르기', .6, 1.6, .05], ['win', '성공 범위', .5, 1.6, .05], ['shake', '화면 흔들림', 0, 2, .1], ['stop', '멈칫(프레임)', 0, 8, 1], ['lag', '탭 늦음 보정', -.1, .25, .01], ['bounce', '바닥 빛', 0, 1, 1]];
-  function dev() {
-    const d = $('dev'); d.className = 'on'; const ms = fps.reduce((a, f) => a + f[0], 0) / fps.length, w = fps.map(f => f[1]).sort((a, b) => a - b)[fps.length * .95 | 0];
-    d.innerHTML = `<b>조절판 · ${(1 / ms).toFixed(0)}프레임, 그리기 ${w.toFixed(1)}ms</b>` + SL.map(([k, n, a, b, s]) => `<label for="t-${k}">${n}<input id="t-${k}" type="range" min="${a}" max="${b}" step="${s}" value="${tune[k]}"><span>${tune[k]}</span></label>`).join('') + '<div style="display:flex;gap:6px"><button id="ab">처음 값과 비교</button><button id="sv">저장 1</button><button id="ld">불러오기 1</button></div><button id="cx">닫기</button>';
-    const use = v => { Object.assign(tune, v); store.set('bk-tune', tune); const o = T; setTempo(); gt *= T / o; };
-    SL.forEach(([k]) => $('t-' + k).addEventListener('input', e => { use({ [k]: +e.target.value }); e.target.nextElementSibling.textContent = tune[k]; }));
-    let keep = null; $('ab').onclick = () => { if (keep) { use(keep); keep = null; } else { keep = Object.assign({}, tune); use(BASE); } const k2 = keep; SL.forEach(([k]) => { const i = $('t-' + k); i.value = tune[k]; i.nextElementSibling.textContent = tune[k]; }); $('ab').textContent = k2 ? '내 값으로' : '처음 값과 비교'; };
-    $('sv').onclick = () => { store.set('bk-pre', tune); $('sv').textContent = '저장됨'; }; $('ld').onclick = () => { const p = store.get('bk-pre'); if (p) { use(p); dev(); } }; $('cx').onclick = () => d.className = '';
-  }
-
-  // 시험용 손잡이(봇이 화면을 직접 누를 때 쓴다)
-  window.__game = { get G() { return G; }, get gt() { return gt; }, get T() { return T; }, get W() { return W; }, get mode() { return mode; }, get run() { return run; }, get fps() { return fps; }, useCard, drop, begin: (b, d) => { run = Object.assign(newRun(), d); begin(b, false); } };
+  // 만드는 동안만 쓰는 창구: dev.js가 먼저 있을 때만 열린다(완성판에는 dev.js가 없다)
+  if (window.__dev) window.__dev({ get G() { return G; }, get gt() { return gt; }, set gt(v) { gt = v; }, get T() { return T; }, get W() { return W; }, get mode() { return mode; }, get run() { return run; }, get fps() { return fps; }, tune, BASE, store, setTempo, useCard, drop, redraw() { bgK = ''; sprites = {}; }, begin: (b, d) => { run = Object.assign(newRun(), d); begin(b, false); } });
   { const v = store.get('bk-vol'); if (v) { Sound.music = v[0]; Sound.fx = v[1]; } }
   layout(); title(); requestAnimationFrame(frame);
 })();
