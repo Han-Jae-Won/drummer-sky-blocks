@@ -18,14 +18,14 @@
     horse:  { name: '기병',   slot: 0, weak: 1, tip: '끝까지 밀기' },
     shield: { name: '방패병', slot: 1, weak: 1, tip: '돌리고 막기' },
     bow:    { name: '궁수',   slot: 1, weak: 1, tip: '돌리고 쏘기' },
-    flag:   { name: '깃발병', slot: 2, weak: 1, tip: '약점 색으로' },
+    flag:   { name: '깃발병', slot: 2, weak: 1, tip: '약점 색 칠하기' },
     cook:   { name: '취사병', slot: 2, weak: 1, tip: '체력 채우기' },
     runner: { name: '전령',   slot: 2, weak: 1, tip: '카드 새로 뽑기' },
-    wood:   { name: '목수',   slot: 2, weak: 1, tip: '굳히고 메우기' },
+    wood:   { name: '목수',   slot: 2, weak: 1, tip: '놓고 빈칸 메우기' },
     zhang:  { name: '장비',   slot: 2, weak: 0, tip: '아래 두 줄 부수기' },
-    guan:   { name: '관우',   slot: 2, weak: 0, tip: '꽉 찬 두 줄 크게' },
+    guan:   { name: '관우',   slot: 2, weak: 0, tip: '가장 찬 두 줄' },
     zhao:   { name: '조운',   slot: 2, weak: 0, tip: '위 두 줄, 연속 지킴' },
-    huang:  { name: '황충',   slot: 2, weak: 0, tip: '두 줄, 적 늦추기' }
+    huang:  { name: '황충',   slot: 2, weak: 0, tip: '부수고 적 늦추기' }
   };
   const START = ['spear', 'spear', 'shield', 'shield', 'flag', 'cook'];
 

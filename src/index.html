@@ -24,11 +24,14 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .card .tap{position:absolute;inset:0;width:100%;height:100%}.card .tap.l{width:50%;right:auto}.card .tap.r{width:50%;left:50%}.card .tap:active{background:#2b151233}
 .strong,.card.strong{background:#8c2219;color:#fff3dc}.card.strong .top{background:#4f100d}.strong .sub{color:#ffd15c}
 .hot .card{box-shadow:0 4px 0 #2b1512,0 0 0 4px #ff8a3d}
-.card.want::after{content:"";position:absolute;inset:0;background:#ff8a3d55;pointer-events:none}.card.want.l::after{right:50%}.card.want.r::after{left:50%}
+.card.want{outline:5px solid #ffd15c;outline-offset:1px;z-index:1}.card.want::after{content:"";position:absolute;left:50%;bottom:-3px;width:0;height:0;margin-left:-13px;border:13px solid transparent;border-bottom:17px solid #ff5a1f;border-top:0;pointer-events:none;filter:drop-shadow(0 0 1px #2b1512)}.card.want.l::after{left:24%}.card.want.r::after{left:76%}
+.pickone.hot .card:not(.want){box-shadow:0 4px 0 #2b1512,0 0 0 2px #ff8a3d99}.btn.want{outline:5px solid #ffd15c;background:#ffd15c}
+.card .top em{font-style:normal;position:absolute;right:5px;top:3px;font-size:13px;opacity:.92}
 .card.pop{animation:pop .16s}.card.bad{animation:bad .2s}
 @keyframes pop{0%{transform:translateY(-16px) scale(1.06)}100%{transform:none}}@keyframes bad{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .btn{position:fixed;border-radius:10px;box-shadow:0 3px 0 #2b1512;font-size:13px;line-height:1.1;display:grid;place-content:center;justify-items:center}.btn svg{width:22px;height:22px}
 #ov{inset:0;display:none;background:linear-gradient(var(--bg,#5a1f2b),var(--bg2,#33101a));padding:12px;place-content:center;gap:12px;text-align:center}
+#ov:not(.title):not(.help){background:linear-gradient(color-mix(in srgb,var(--bg) 74%,transparent),var(--bg2) 88%)}
 #ov.on{display:grid;grid-template-columns:minmax(0,780px)}#ov>*{justify-self:center}
 body:has(#ov.on) .btn,body:has(#ov.on) #hand{visibility:hidden}
 #ov.help p{font-size:14px;line-height:1.25}#ov.help .go{min-height:46px;padding:9px 26px;font-size:20px}
@@ -41,9 +44,10 @@ h1{font-size:clamp(42px,11vmin,84px);line-height:1;margin:0}h2{font-size:clamp(3
 .go:active,.alt:active,.pick:active{transform:translateY(3px)}
 .how{display:grid;gap:7px;width:100%}.how div{background:#fff3dc;color:#2b1512;border:2px solid #2b1512;border-radius:12px;display:grid;grid-template-columns:40% 1fr;align-items:center;text-align:left;font-size:16px;line-height:1.25;gap:10px;padding:5px 10px 5px 5px}
 .how svg{width:100%;height:auto;max-height:12.5vh;border-radius:8px;background:#2b1d25}.how b{font-size:20px;display:block;line-height:1.15}
+.big{font:400 20px/1.25 Jua,sans-serif;color:#ffd15c}
 .row{display:flex;gap:10px;justify-content:center;width:100%;flex-wrap:wrap}
 .pick{border-radius:14px;box-shadow:0 5px 0 #2b1512;flex:1 1 0;max-width:220px;padding:10px 6px;display:grid;gap:3px;justify-items:center;align-content:start;font-size:15px;line-height:1.25}
-.pick b{font-size:22px;line-height:1.1}.pick i,.it i{display:flex;align-items:center;justify-content:center;font-style:normal}.pick i img{height:min(96px,19vw);margin:0 -8px 0 -10px}.pick i svg{width:34px}
+.pick b{font-size:22px;line-height:1.1}.pick:has(i) b{background:#2f8f80;color:#fff;align-self:start;width:calc(100% + 12px);margin:-10px -6px 4px;padding:7px 0 5px;border-radius:11px 11px 0 0}.pick.strong:has(i) b{background:#4f100d}.pick i,.it i{display:flex;align-items:center;justify-content:center;font-style:normal}.pick i img{height:min(128px,23vw);margin:0 -8px 0 -10px}.pick i svg{width:34px}
 .foe{display:flex;justify-content:center}.foe img{height:min(22vh,190px)}
 .sub{font-size:13px}.stats{display:flex;gap:22px;justify-content:center}.stats b{display:block;font-size:30px;line-height:1.1}
 .tabs{display:flex;gap:6px;width:100%;justify-content:center}.tab{flex:1;max-width:170px;min-height:46px;border-radius:12px;border:2px solid #fff3dc66;font-family:Jua;font-size:18px}.tab.on{background:#fff3dc;color:#2b1512}
