@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>북잡이와 하늘블록</title>
+<meta name="claude:search" content="북잡이와 하늘블록: 박자에 맞춰 카드를 내어 떨어지는 블록을 밀고 돌리고, 가로줄을 채우면 병사가 돌격하는 카드 리듬 블록 퍼즐 게임. 회색 상자로 만든 1단계 시험판으로 1~3전투를 플레이한다. Korean rhythm card falling-block puzzle game, greybox prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{color-scheme:light;background:#cfd0cd;color:#26282a;font:500 16px/1.4 "Noto Sans KR",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+h1,h2,b,.j{font-family:Jua,"Noto Sans KR",system-ui,sans-serif;font-weight:400}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:none}
+:focus-visible{outline:3px solid #26282a;outline-offset:2px}
+#cv,#hand,#ov{position:fixed}
+#cv{inset:0;width:100%;height:100%}
+#hand{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.card{position:relative;background:#f4f4f1;border-radius:10px;box-shadow:0 4px 0 #8d8f8d;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;transition:box-shadow .08s}
+.card .top{display:flex;justify-content:center;align-items:center;gap:6px;padding-top:5px;font-size:18px;line-height:1.1;pointer-events:none}
+.card .tip{font-size:13px;line-height:1.2;text-align:center;padding:0 4px 7px;pointer-events:none}
+.card .pic{display:flex;align-items:center;justify-content:center;pointer-events:none}
+.card svg{height:100%;max-height:58px;width:auto;display:block}
+.card .tap{position:absolute;inset:0;width:100%;height:100%}
+.card .tap.l{width:50%;right:auto}.card .tap.r{width:50%;left:50%}
+.card .tap:active{background:#26282a22}
+.card .lr{display:flex;width:100%;justify-content:space-around;align-items:center}
+.card.strong{background:#3b3e41;color:#fff}.card.strong .sub{color:#ffb199}
+.hot .card{box-shadow:0 4px 0 #8d8f8d,inset 0 0 0 4px #ee6a2c}
+.card.want::after{content:"";position:absolute;inset:0;border-radius:10px;background:#ee6a2c33;pointer-events:none}
+.card.want.l::after{right:50%}.card.want.r::after{left:50%}
+.card.pop{animation:pop .16s}.card.bad{animation:bad .2s}
+@keyframes pop{0%{transform:translateY(-16px) scale(1.06)}100%{transform:none}}
+@keyframes bad{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.btn{position:fixed;background:#f4f4f1;border-radius:9px;box-shadow:0 3px 0 #8d8f8d;font-size:13px;line-height:1.1;display:grid;place-content:center;justify-items:center}
+.btn svg{width:22px;height:22px}
+#ov{inset:0;display:none;background:#cfd0cd;word-break:keep-all;padding:14px;place-content:center;justify-items:center;gap:12px;text-align:center}
+#ov.on{display:grid;grid-template-columns:minmax(0,760px)}
+#ov>*{justify-self:center}
+h1{font-size:clamp(34px,8vmin,56px);line-height:1.05;margin:0}h2{font-size:clamp(26px,6vmin,38px);line-height:1.1;margin:0}
+p{margin:0}
+.go{background:#ee6a2c;color:#1d1004;border-radius:12px;box-shadow:0 5px 0 #a8430f;font:400 24px/1 Jua,sans-serif;padding:16px 34px;min-height:56px}
+.alt{background:#f4f4f1;border-radius:12px;box-shadow:0 4px 0 #8d8f8d;padding:12px 22px;min-height:48px}
+.go:active,.alt:active,.pick:active{transform:translateY(3px)}
+.how{display:grid;gap:8px;width:100%}
+.how div{background:#e9e9e5;border-radius:12px;display:grid;grid-template-columns:44% 1fr;align-items:center;text-align:left;font-size:17px;line-height:1.3;gap:10px;padding:6px 12px 6px 6px}
+.how svg{width:100%;height:auto;max-height:17vh;border-radius:8px;background:#b9bab7}
+.how b{font-size:21px;display:block;line-height:1.15}
+.row{display:flex;gap:10px;justify-content:center;width:100%;flex-wrap:wrap}
+.pick{background:#f4f4f1;border-radius:12px;box-shadow:0 5px 0 #8d8f8d;flex:1 1 0;max-width:210px;padding:12px 8px;display:grid;gap:4px;justify-items:center;font-size:15px}
+.pick b{font-size:22px;line-height:1.1}.pick svg{height:62px}.pick.strong{background:#3b3e41;color:#fff}.pick.sel{outline:4px solid #ee6a2c}
+.sub{font-size:13px}
+.stats{display:flex;gap:22px;justify-content:center}.stats b{display:block;font-size:30px;line-height:1.1}
+#dev{position:fixed;right:8px;top:8px;width:min(310px,calc(100vw - 16px));background:#26282a;color:#f4f4f1;border-radius:10px;padding:12px;display:none;font-size:14px;gap:7px;z-index:5}
+#dev.on{display:grid}#dev label{display:grid;grid-template-columns:7.5em 1fr 3.4em;gap:6px;align-items:center}
+#dev input{width:100%;height:26px;accent-color:#ee6a2c;touch-action:auto}#dev button{background:#4b4f53;border-radius:7px;min-height:40px;padding:0 10px;flex:1}
+@media(min-aspect-ratio:1/1){.how{grid-template-columns:repeat(3,minmax(0,1fr))}.how div{grid-template-columns:1fr;padding:8px;text-align:center}.how svg{max-height:34vh}}
+@media(min-width:900px) and (min-height:600px){.card svg{max-height:96px}.card .top{font-size:24px;padding-top:9px}.card .tip{font-size:17px;padding-bottom:10px}.pick{font-size:17px}}
+@media(max-height:460px){#ov{gap:7px;padding:8px}.how div{font-size:14px;gap:4px}.how b{font-size:17px}.go{padding:10px 30px;min-height:46px}.pick svg{height:40px}}
+@media(prefers-reduced-motion:no-preference){
+.a-ring{transform-origin:60px 38px;animation:ring 1s linear infinite}@keyframes ring{0%{transform:scale(2.3);opacity:.3}88%,100%{transform:scale(1);opacity:1}}
+.a-blk{animation:blk 1s steps(1) infinite}@keyframes blk{0%{transform:translateX(-14px)}90%{transform:none}}
+.a-tap{animation:tap 1s infinite}@keyframes tap{0%,70%{transform:translateY(7px)}90%{transform:none}}
+.a-fall{animation:fall 2s infinite}@keyframes fall{0%{transform:translateY(-34px)}30%,45%{transform:none;opacity:1}46%,100%{opacity:0}}
+.a-line{animation:line 2s infinite}@keyframes line{0%,44%{opacity:1}46%,100%{opacity:0}}
+.a-run{animation:run 2s infinite}@keyframes run{0%,45%{opacity:0;transform:translateX(-26px)}50%{opacity:1}75%{transform:translateX(26px);opacity:1}100%{opacity:1;transform:translateX(18px)}}
+.a-big{animation:big 2s infinite}@keyframes big{0%,74%{transform:none}80%{transform:translateX(13px) rotate(9deg)}100%{transform:translateX(9px)}}
+.a-1,.a-2,.a-3{animation:show 2.4s infinite}.a-2{animation-delay:.3s}.a-3{animation-delay:.6s}@keyframes show{0%,10%{opacity:0;transform:translateY(8px)}20%,90%{opacity:1;transform:none}100%{opacity:0}}
+}
+</style></head><body>
+<canvas id="cv" aria-label="게임 화면"></canvas>
+<div id="hand"></div>
+<button class="btn" id="bPause" aria-label="잠깐 멈추기"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="#26282a"/></svg></button>
+<button class="btn" id="bDrop" aria-label="바로 내려놓기"><svg viewBox="0 0 24 24"><path d="M10 3h4v9h5l-7 7-7-7h5zM4 20h16v2H4z" fill="#26282a"/></svg>내리기</button>
+<div id="ov"></div><div id="dev"></div>
+<script src="core.js"></script><script src="sound.js"></script><script src="app.js"></script>
+</body></html>
