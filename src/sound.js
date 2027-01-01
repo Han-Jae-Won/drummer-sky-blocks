@@ -1,4 +1,4 @@
-/* 소리: 악기와 효과음을 하나씩 잔향 없이 계산해 만들고(build), 음악 통로에만 작은 방 울림을 섞는다. */
+/* 소리: 실제 악기와 사물을 녹음한 묶음(snd/*.mp3, 출처는 ASSETS.md)을 음높이에 맞춰 골라 친다. 못 불러오면 계산해 만든 소리(build)로 대신한다. */
 (function () {
   'use strict';
   let ac, beatBus, hitBus, duck, bufs = {}, on = true, vm = .8, vs = .9, rnd = 1;
@@ -7,7 +7,7 @@
   // ---------- 악기 만들기 ----------
   const jobs = [], SR0 = 44100, mkBuf = n => new AudioBuffer({ length: n, sampleRate: SR0, numberOfChannels: 1 });
   function build(SR) {
-    const mk = (name, sec, fn, peak = .9) => jobs.push(() => { const n = Math.ceil(sec * SR), b = mkBuf(n), d = b.getChannelData(0); let m = 0; for (let i = 0; i < n; i++) { const v = fn(i / SR, i); d[i] = v; m = Math.max(m, Math.abs(v)); } for (let i = 0; i < n; i++) d[i] *= peak / (m || 1) * Math.min(1, (n - i) / (SR * .01)); bufs[name] = b; });
+    const mk = (name, sec, fn, peak = .9) => jobs.push(() => { if (real[name]) return; const n = Math.ceil(sec * SR), b = mkBuf(n), d = b.getChannelData(0); let m = 0; for (let i = 0; i < n; i++) { const v = fn(i / SR, i); d[i] = v; m = Math.max(m, Math.abs(v)); } for (let i = 0; i < n; i++) d[i] *= peak / (m || 1) * Math.min(1, (n - i) / (SR * .01)); bufs[name] = b; });
     const lp = f => { let y = 0; const a = 1 - Math.exp(-TAU * f / SR); return x => y += a * (x - y); }, hp = f => { const l = lp(f); return x => x - l(x); };
     const reso = (f, q) => { const w = TAU * f / SR, r = Math.exp(-w / (2 * q)); let a = 0, b = 0; return x => { const y = (1 - r) * x + 2 * r * Math.cos(w) * a - r * r * b; b = a; a = y; return y; }; };
     const modes = (f0, set, bend, bd) => { const ph = set.map(() => 0); return t => { let s = 0; const k = 1 + bend * ex(t, bd); set.forEach((m, i) => { ph[i] += TAU * f0 * m[0] * k / SR; s += Math.sin(ph[i]) * m[1] * ex(t, m[2]); }); return s; }; };
@@ -34,7 +34,7 @@
     { const h = hp(1600), b = reso(900, .8); mk('rise', 1.1, t => (h(R()) * .5 + b(R())) * (t / 1.1) ** 2.4); } // 돌격 직전 차오르는 바람
     { const m = modes(64, [[1, 1, .5], [1.5, .6, .35], [2.02, .5, .25], [2.9, .3, .15]], .5, .05), c = modes(240, [[1, 1, .16], [1.52, .8, .12], [2.2, .5, .08]], .3, .03), l = lp(2600); mk('daego', 1.2, t => m(t) + c(t) * .8 + l(R()) * ex(t, .02) * 1.8); } // 아주 큰 북
     // 장소 소리: 끝과 처음이 이어지는 6초 고리
-    const loop = (name, fn) => jobs.push(() => { const D = 6, X = 1, n = D * SR, b = mkBuf(n), d = b.getChannelData(0), e = X * SR | 0, tail = new Float32Array(e); let m = 0; for (let i = 0; i < n + e; i++) { const v = fn(i / SR); if (i < n) d[i] = v; else tail[i - n] = v; } for (let i = 0; i < e; i++) { const k = i / e; d[i] = d[i] * Math.sqrt(k) + tail[i] * Math.sqrt(1 - k); } for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] *= .9 / m; bufs[name] = b; });
+    const loop = (name, fn) => jobs.push(() => { if (real[name]) return; const D = 6, X = 1, n = D * SR, b = mkBuf(n), d = b.getChannelData(0), e = X * SR | 0, tail = new Float32Array(e); let m = 0; for (let i = 0; i < n + e; i++) { const v = fn(i / SR); if (i < n) d[i] = v; else tail[i - n] = v; } for (let i = 0; i < e; i++) { const k = i / e; d[i] = d[i] * Math.sqrt(k) + tail[i] * Math.sqrt(1 - k); } for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] *= .9 / m; bufs[name] = b; });
     { const w = lp(500), c = [[.8, 3100], [1.05, 3500], [2.9, 2700], [3.1, 3000], [3.3, 2700], [4.7, 3600]]; loop('amb0', t => { let v = w(R()) * (.55 + .25 * Math.sin(TAU * t / 6)); for (const [a, f] of c) { const q = t - a; if (q > 0 && q < .14) v += .1 * Math.sin(TAU * (f * q + 2600 * q * q)) * Math.sin(Math.PI * q / .14); } return v; }); } // 바람과 새
     { const w = lp(900), u = hp(250), b = reso(700, 6); loop('amb1', t => u(w(R())) * (.7 + .3 * Math.sin(TAU * t / 3)) + b(R()) * .5 * Math.max(0, Math.sin(TAU * t * 1.5) * Math.sin(TAU * t * .5))); } // 흐르는 강
     { const w = reso(420, 1.5), l = hp(1500); let cr = 0; loop('amb2', t => { if (R() > .9994) cr = 1; cr *= .9965; return w(R()) * (.6 + .4 * Math.sin(TAU * t / 6)) + l(R()) * cr * .25; }); } // 성벽 바람과 불티
@@ -57,13 +57,31 @@
     { const l = lp(1800), h = hp(300); mk('splash', .4, t => h(l(R())) * (1 - ex(t, .02)) * ex(t, .11)); }
     { const l = lp(600); mk('step', .07, t => l(R()) * ex(t, .014)); }
   }
-  function hit(bus, name, when, vol = 1, rate = 1, pan = 0) { if (!bufs[name]) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = bufs[name]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(bus); } else g.connect(bus); s.start(when); }
+  // ---------- 녹음 묶음 ----------
+  const real = {}, turnOf = {}, held = new Map(), MONO = /^(hae|dae|tae|ajaeng|nabal|choir)$/;
+  const GAIN = { gaya: 1.7, 'gaya+': 1.7, geo: 1.5, yang: 1.5, hae: 1.3, dae: 1.5, tae: 1.25, nabal: 1.5, bell: 1.3, kkwaeng: .65, bang: .7, rise: .7, whiz: 1.8, shatter: .6, clop: .8 };
+  async function loadBank(key, url) {
+    const res = await fetch(url); if (!res.ok) throw new Error(url + ' ' + res.status);
+    const raw = await res.arrayBuffer(), dc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, SR0), all = await new Promise((ok, no) => { const p = dc.decodeAudioData(raw, ok, no); if (p && p.catch) p.catch(no); }), d = all.getChannelData(0), sr = all.sampleRate;
+    let m = 0, mi = 0; for (let i = 0; i < sr * .3; i++) { const v = Math.abs(d[i]); if (v > m) { m = v; mi = i; } } const off = mi - .1 * sr; // 표시음으로 기기마다 다른 앞 여백을 잰다
+    for (const [name, at0, len, rel, grp] of window.SND_MAP[key]) { const n = len * sr | 0, b = new AudioBuffer({ length: n, sampleRate: sr, numberOfChannels: 1 }), from = Math.max(0, Math.round(at0 * sr + off)); b.copyToChannel(d.subarray(from, from + n), 0); const k = name + (grp ? '+' : ''); (real[k] = real[k] || []).push({ b, rel }); if (key === 'amb') bufs[name] = b; }
+  }
+  function choose(name, rate) { // 낼 음에 가장 가까운 녹음을 고르고, 같은 음의 녹음이 여럿이면 돌아가며 쓴다
+    const set = real[name] || (name.endsWith('+') ? real[name.slice(0, -1)] : null); if (!set) { const b = bufs[name.replace('+', '')]; return b && [b, rate]; }
+    let best = 9, pool = []; for (const q of set) { const c = Math.abs(Math.log(rate / q.rel)); if (c < best - .001) { best = c; pool = [q]; } else if (c < best + .001) pool.push(q); } const i = turnOf[name] = ((turnOf[name] || 0) + 1) % pool.length; return [pool[i].b, rate / pool[i].rel];
+  }
+  function hit(bus, name, when, vol = 1, rate = 1, pan = 0) {
+    const c = choose(name, rate); if (!c) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = c[0]; s.playbackRate.value = c[1]; g.gain.value = vol * (real[name] ? GAIN[name] || 1 : 1); s.connect(g);
+    if (MONO.test(name)) { const k = name + pan + (bus === beatBus), h = held.get(k); if (h && when > h[1] + .03) h[0].gain.setTargetAtTime(0, when, .035); held.set(k, [g, when]); } // 부는 악기와 켜는 악기는 한 번에 한 음: 다음 음이 나면 앞 음을 놓는다
+    if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(bus); } else g.connect(bus); s.start(Math.max(0, when));
+  }
   function init(ctx) {
-    ac = ctx; const pre = ac.createGain(), lim = ac.createDynamicsCompressor(), soft = ac.createWaveShaper(), cu = new Float32Array(1025); lim.threshold.value = -16; lim.knee.value = 10; lim.ratio.value = 6; lim.attack.value = .003; lim.release.value = .14; pre.gain.value = 1.7;
-    for (let i = 0; i < 1025; i++) { const x = i / 512 - 1, a = Math.abs(x); cu[i] = Math.sign(x) * (a < .6 ? a : .6 + .36 * Math.tanh((a - .6) / .36)); } soft.curve = cu; pre.connect(lim).connect(soft).connect(ac.destination); // 작게 들리지 않게 키우고, 꼭대기는 부드럽게 눌러 깨지지 않게 한다
+    ac = ctx; const pre = ac.createGain(), lim = ac.createDynamicsCompressor(), soft = ac.createWaveShaper(), cu = new Float32Array(1025); lim.threshold.value = -16; lim.knee.value = 10; lim.ratio.value = 6; lim.attack.value = .003; lim.release.value = .14; pre.gain.value = 2;
+    for (let i = 0; i < 1025; i++) { const x = i / 512 - 1, a = Math.abs(x); cu[i] = Math.sign(x) * (a < .6 ? a : .6 + .36 * Math.tanh((a - .6) / .36)); } soft.curve = cu; const lo = ac.createBiquadFilter(), hi = ac.createBiquadFilter(); lo.type = 'lowshelf'; lo.frequency.value = 125; lo.gain.value = -5; hi.type = 'highshelf'; hi.frequency.value = 1900; hi.gain.value = 5.5; pre.connect(lo).connect(hi).connect(lim).connect(soft).connect(ac.destination); // 작게 들리지 않게 키우고, 꼭대기는 부드럽게 눌러 깨지지 않게 한다
     beatBus = ac.createGain(); hitBus = ac.createGain(); duck = ac.createGain(); beatBus.connect(duck).connect(pre); hitBus.connect(pre);
-    const n = ac.sampleRate * .8 | 0, ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = R() * Math.exp(-i / n * 6) * .5; } const cv = ac.createConvolver(), wet = ac.createGain(); cv.buffer = ir; wet.gain.value = .16; duck.connect(cv).connect(wet).connect(pre);
-    if (ac.startRendering) while (jobs.length) jobs.shift()(); vol();
+    const sr = ac.sampleRate, n = sr * 1.5 | 0, ir = ac.createBuffer(2, n, sr); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0; for (let i = sr * .012 | 0; i < n; i++) { const t = i / sr, a = .75 * Math.exp(-t * 1.6) + .05; y += a * (R() - y); d[i] = y * Math.exp(-t * 4.2) * .42; } for (const [t, v] of [[.011, .5], [.019, .42], [.027, .34], [.037, .28], [.053, .2]]) d[(t + c * .0031) * sr | 0] += v * (c ? 1 : .9); } // 마당에서 치는 듯한 울림: 가까운 벽 몇 번, 갈수록 어두워지는 꼬리
+    const cv = ac.createConvolver(), wet = ac.createGain(), wet2 = ac.createGain(); cv.buffer = ir; wet.gain.value = .3; wet2.gain.value = .12; duck.connect(cv); hitBus.connect(wet2).connect(cv); cv.connect(wet).connect(pre);
+    vol();
   }
   function vol() { if (ac) { beatBus.gain.value = on ? vm * .8 : 0; hitBus.gain.value = on ? vs * 1.7 : 0; } }
 
@@ -82,18 +100,18 @@
   const awake = () => ac.state !== 'suspended' || !!ac.startRendering; // 시험용 오프라인 계산도 허용
   let key = [-5, [0, 2, 5, 7, 9, 12, 14, 17]], amb = null, at = null; // 지금 가락의 으뜸음과 음계: 성공음도 이 음만 쓴다
   const inKey = (i, o = 0) => semi(key[0] + key[1][i % 8] + o + (i > 7 ? 12 : 0)), soft = () => 1 + (Math.random() - .5) * .05;
-  const CARD = { spear: ['swish', .8, 1.1], horse: ['clop', .8, 1], shield: ['clank', .45, 1], bow: ['twang', .7, 1], flag: ['flap', .9, 1], cook: ['cook', .45, 1], runner: ['paper', .7, 1], wood: ['knock', .8, 1] };
+  const CARD = { spear: ['swish', .8, 1.1], horse: ['clop', .9, 1], shield: ['clank', .45, 1], bow: ['twang', .7, 1], flag: ['flap', .9, 1], cook: ['cook', .45, 1], runner: ['paper', .7, 1], wood: ['knock', .8, 1] };
   const SND = {
     good(t, n) { h('sogo', t, .5, 1.25 * soft()); hit(hitBus, 'gaya', t, .5, inKey(Math.min(7, Math.max(0, n - 1)), 12)); if (n >= 5) h('bell', t, .1 + Math.min(4, n - 5) * .03, inKey(Math.min(7, n - 3), 0), .2); },
-    card(t, id) { const c = CARD[id]; if (c) h(c[0], t, c[1], c[2] * soft(), .1); else { h('jing', t, .6, 1.3); h('shout', t, .5, .8); h('swish', t, .9, .7); } },
+    card(t, id) { const c = CARD[id]; if (c) { h(c[0], t, c[1], c[2] * soft(), .1); if (id === 'horse') h('neigh', t + .12, .4, 1, .1); } else { h('jing', t, .6, 1); h('crash', t, .35); h('shout', t, .5, .8); h('swish', t, .9, .7); } },
     up(t) { [0, 2, 3, 5].forEach((n, i) => { h('gaya', t + i * .055, .42, inKey(n, 12)); h('bell', t + i * .055, .12, inKey(n, 0), .2); }); h('shout', t + .05, .3, 1.25, -.3); },
     miss: t => h('thud', t, .55, .9), lock: t => h('tile', t, .5, soft()), slam: t => { h('tile', t, .6, .8); h('thud', t, .6, .7); }, step: t => h('step', t, .5, .9 + Math.random() * .3, -.1),
-    shout: (t, v = 1) => h('shout', t, .35 + v * .3, .95 + Math.random() * .1, -.2), hit: (t, v = 1) => { h('boom', t, .55 + v * .35, (1.1 - v * .15) * soft(), .2); h('clank', t + .015, .16 + v * .1, .7 * soft(), .25); h('daego', t, .35 + v * .2, 1.05, .1); h('nabal', t, .12 + v * .12, inKey(0, 5), .15); if (v > .7) [0, 2, 4].forEach((n, i) => h('yang', t + .03 + i * .03, .2, inKey(n + 1, 0), .2)); if (v > 1) h('thud', t + .09, .5, .6, .1); if (v > .8) h('kkwaeng', t, .25, .8, .2); dip(t, .3, .35); },
+    shout: (t, v = 1) => h('shout', t, .35 + v * .3, .95 + Math.random() * .1, -.2), hit: (t, v = 1) => { h('boom', t, .55 + v * .35, (1.1 - v * .15) * soft(), .2); h('clank', t + .015, .16 + v * .1, .7 * soft(), .25); h('daego', t, .35 + v * .2, 1.05, .1); h('nabal', t, .12 + v * .12, inKey(0, 5), .15); if (v > .7) [0, 2, 4].forEach((n, i) => h('yang', t + .03 + i * .03, .2, inKey(n + 1, 0), .2)); if (v > 1) h('thud', t + .09, .5, .6, .1); if (v > .8) { h('kkwaeng', t, .25, .8, .2); h('crash', t, .3, .9, .2); } dip(t, .3, .35); },
     line: (t, n) => { for (let i = 0; i < 4 + n * 2; i++) { h('tile', t + i * .032, .42, 1.1 + i * .09, -.3 + i * .08); if (i < 6) h('yang', t + i * .045, .26, inKey(i, i > 4 ? 0 : 0), -.2 + i * .08); } h('rise', t, .5, 1.5); },
     warn: t => { h('rim', t, .6, .7, .3); h('rim', t + .12, .6, .7, .3); h('nabal', t, .3, .84, .35); h('daego', t, .4, .8, .3); }, hurt: t => { h('ouch', t, .7, 1, -.3); h('thud', t, .8, .8, -.3); h('daego', t, .5, .75, .1); h('tile', t + .05, .3, .6, -.2); dip(t, .45, .3); }, block: t => h('clank', t, .6, .85, -.3),
-    heal: t => [0, 2, 4].forEach((n, i) => h('bell', t + i * .08, .28, inKey(n, 0))), arrow: t => h('whiz', t, .5, 1.5), toss: t => h('whiz', t, .6, .8, .3), splash: t => h('splash', t, .4), crack: t => { h('shatter', t, .8, 1, .2); h('boom', t, .7, 1.2, .2); h('shout', t + .1, .6, 1.1, -.2); dip(t, .2, .5); },
+    heal: t => [0, 2, 4].forEach((n, i) => h('bell', t + i * .08, .28, inKey(n, 0))), arrow: t => h('whiz', t, .5, 1.5), toss: t => h('whiz', t, .6, .8, .3), splash: t => h('splash', t, .4), crack: t => { h('shatter', t, .8, 1, .2); h('boom', t, .7, 1.2, .2); h('crash', t, .45, .85, .2); h('shout', t + .1, .6, 1.1, -.2); dip(t, .2, .5); },
     roar: t => { h('choir', t, .5, .7, .3); h('nabal', t, .5, .75, .3); h('nabal', t + .18, .5, 1, .3); [0, .09, .18, .27, .36].forEach((d, i) => h('daego', t + d, .25 + i * .08, .9 + i * .04, .1)); dip(t, .4, .6); }, fire: t => { h('whiz', t, .5, 1.2, .3); h('splash', t + .15, .4, .6, .1); }, tap: t => h('rim', t, .35, .8), rim: t => hit(beatBus, 'rim', t, .8),
-    win: t => { [0, .45, .9].forEach((d, i) => { h('daego', t + d, .5, 1, 0); [0, 2, 3].forEach(n => h('yang', t + d + n * .02, .22, inKey(n + i, 0), .2)); }); hit(beatBus, 'choir', t + .9, .3, semi(0)); [[0, 0], [1, 5], [2, 7], [3, 12], [5, 9], [6, 12]].forEach(([i, n]) => { hit(beatBus, 'tae', t + i * .15, .22, semi(n)); hit(beatBus, 'gaya', t + i * .15, .4, semi(n + 12)); }); hit(beatBus, 'jing', t, .45); [0, 2, 3, 5, 6].forEach(i => hit(beatBus, 'buk', t + i * .15, .45)); h('shout', t + .45, .7, 1.05); },
+    win: t => { [0, .45, .9].forEach((d, i) => { h('daego', t + d, .5, 1, 0); [0, 2, 3].forEach(n => h('yang', t + d + n * .02, .22, inKey(n + i, 0), .2)); }); hit(beatBus, 'choir', t + .9, .3, semi(0)); [[0, 0], [1, 5], [2, 7], [3, 12], [5, 9], [6, 12]].forEach(([i, n]) => { hit(beatBus, 'tae', t + i * .15, .22, semi(n)); hit(beatBus, 'gaya', t + i * .15, .4, semi(n + 12)); }); hit(beatBus, 'jing', t, .45); [0, 2, 3, 5, 6].forEach(i => hit(beatBus, 'buk', t + i * .15, .45)); h('crash', t, .3); h('crash', t + .9, .5, 1); h('shout', t + .45, .7, 1.05); h('shout', t + 1.1, .6, .95, -.3); },
     lose: t => { [7, 5, 3, 0].forEach((n, i) => hit(beatBus, 'dae', t + i * .28, .45, semi(n - 2))); hit(beatBus, 'jing', t + .8, .6, .8); }
   };
   S.play = (name, dt, a) => { if (ac && on && awake()) try { SND[name](ac.currentTime + Math.max(0, dt || 0), a); } catch (e) { } };
@@ -124,7 +142,7 @@
     if (q === 0) M('gaya', t, .3, pitch(low), -.3); else if (q === 2) M('gaya', t, .2, pitch(low + 2), -.3);
     // 가락: 마디마다 부르는 악기가 바뀐다
     if (!brk && nt >= 0) {
-      const lead = sec === 1 ? 'hae' : 'gaya', lv0 = lead === 'hae' ? .2 : .42, o = lead === 'hae' ? 0 : 12; if (nt > 3 && q === 0) M(lead, t - Math.min(.05, s * .25), lv0 * .35, pitch(nt - 1, o), -.2); M(lead, t, lv0, pitch(nt, o), -.2);
+      const lead = sec === 1 ? 'hae' : 'gaya', lv0 = lead === 'hae' ? .2 : .42, o = lead === 'hae' ? 0 : 12; if (nt > 3 && q === 0) M(lead, t - Math.min(.05, s * .25), lv0 * .35, pitch(nt - 1, o), -.2); M(lead === 'gaya' && q % 2 === 0 && z.mel[(i + 1) % 64] < 0 ? 'gaya+' : lead, t, lv0, pitch(nt, o), -.2);
       if (v2 === 0 ? k % 2 : v2 === 1 ? q !== 3 : true) M('gaya', t + 2 * s, .17, pitch(nt - 2, v2 === 2 && q === 1 ? 24 : 12), -.3); if (v2 === 2 && q === 2) M('gaya', t + s, .13, pitch(nt + 1, 12), -.3);
       if (sec >= 2) M(sec === 2 ? 'dae' : 'hae', t, sec === 2 ? .15 : .14, pitch(sec === 2 ? nt : nt + 1), .25);
     }
@@ -150,7 +168,8 @@
   let menuAt = 0, menuK = 0; // 쉬는 화면: 가야금과 대금만 느리게
   S.menu = () => { if (!ac || !on || ac.state !== 'running') return; const t = ac.currentTime; if (menuAt < t) { menuAt = t + .1; } while (menuAt < t + .3) { const z = ZONE[0], n = z.mel[menuK % 64]; if (n >= 0) { hit(beatBus, 'gaya', menuAt, .4, semi(z.root + z.sc[n] + 12), -.2); [0, 1].forEach(j => hit(beatBus, 'yang', menuAt + .2 + j * .2, .09, semi(z.root + z.sc[Math.max(0, n - 1 - j)]), .3)); if (menuK % 8 === 0) hit(beatBus, 'ajaeng', menuAt, .16, semi(z.root), .1); if (menuK % 4 === 0) hit(beatBus, 'dae', menuAt, .12, semi(z.root + z.sc[n]), .2); } if (menuK % 4 === 0) hit(beatBus, 'gung', menuAt, .3); menuAt += .62; menuK++; } };
   // 악기는 화면이 뜨자마자 조금씩 만든다. 그래서 첫 터치 때 멈칫하지 않는다
-  build(SR0); const pump = () => { const t = performance.now(); while (jobs.length && performance.now() - t < 12) jobs.shift()(); if (jobs.length) setTimeout(pump, 4); else if (at !== null && ac && !amb) S.place(at); }; setTimeout(pump, 30);
+  const pump = () => { const t = performance.now(); while (jobs.length && performance.now() - t < 12) jobs.shift()(); if (jobs.length) setTimeout(pump, 4); else if (at !== null && ac && !amb) S.place(at); }; let made = false; const synth = () => { if (!made) { made = true; build(SR0); pump(); } };
+  S.loaded = (async () => { const slow = setTimeout(synth, 3500); let bad = 0; for (const k of ['drum', 'fx', 'tune', 'amb']) try { await loadBank(k, 'snd/' + k + '.mp3'); if (k === 'amb' && at !== null && ac && !amb) S.place(at); } catch (e) { bad++; S.why = String(e && e.message || e); } if (bad) synth(); else clearTimeout(slow); S.real = 4 - bad; return S.real; })();
   // 화면 어디를 눌러도 소리 통로를 열거나 다시 잇는다(전화, 화면 꺼짐, 다른 앱에 다녀온 뒤에도)
   for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => { if (S.on && S.state !== 'running') S.start(); }, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') S.start(); });
