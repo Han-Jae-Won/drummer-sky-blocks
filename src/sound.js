@@ -45,7 +45,7 @@
   }
   function hit(bus, name, when, vol = 1, rate = 1, pan = 0) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = bufs[name]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(bus); } else g.connect(bus); s.start(when); }
   function init(ctx) {
-    ac = ctx; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 8; lim.attack.value = .002; lim.release.value = .12; const out = ac.createGain(); out.gain.value = .85; lim.connect(out).connect(ac.destination);
+    ac = ctx; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 8; lim.attack.value = .002; lim.release.value = .12; const out = ac.createGain(); out.gain.value = .67; lim.connect(out).connect(ac.destination);
     beatBus = ac.createGain(); hitBus = ac.createGain(); duck = ac.createGain(); beatBus.connect(duck).connect(lim); hitBus.connect(lim);
     const n = ac.sampleRate * .8 | 0, ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = R() * Math.exp(-i / n * 6) * .5; } const cv = ac.createConvolver(), wet = ac.createGain(); cv.buffer = ir; wet.gain.value = .16; duck.connect(cv).connect(wet).connect(lim);
     build(ac.sampleRate); vol();
