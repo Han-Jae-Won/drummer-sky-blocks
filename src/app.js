@@ -25,6 +25,9 @@
     cook: '<path d="M6 22h36c0 12-7 19-18 19S6 34 6 22z" fill="currentColor"/>' + P('M17 15c-3-4 3-5 0-9M27 15c-3-4 3-5 0-9', 'currentColor', 4),
     runner: '<rect x="7" y="14" width="18" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="4"/><rect x="18" y="8" width="20" height="28" rx="3" fill="currentColor"/>' + P('M28 15v14M21 22h14', '#f4f4f1', 4),
     wood: '<path d="M8 8h24v11H8z" fill="currentColor"/>' + P('M20 20v20', 'currentColor', 7) + P('M33 40h9', 'currentColor', 5),
+    guan: '<path d="M4 8h40v6H4zM4 18h40v6H4z" fill="currentColor" opacity=".45"/>' + P('M10 46 34 14', 'currentColor', 5) + '<path d="M30 4c12 2 14 12 8 20-1-6-5-10-12-11z" fill="#ee6a2c"/>',
+    zhao: '<path d="M4 6h40v6H4zM4 16h40v6H4z" fill="currentColor" opacity=".45"/>' + P('M8 44 40 10M30 10h10v10', '#ee6a2c', 5),
+    huang: P('M14 6c20 6 20 30 0 36', 'currentColor', 5) + P('M14 6v36', 'currentColor', 2.5) + P('M6 24h36M34 16l8 8-8 8', '#ee6a2c', 5),
     zhang: '<path d="M4 26h40v6H4zM4 36h40v6H4z" fill="currentColor" opacity=".45"/>' + P('M38 4 14 46', '#ee6a2c', 7)
   };
   const art = (id, flip) => `<svg viewBox="0 0 48 48" aria-hidden="true"${flip ? ' style="transform:scaleX(-1)"' : ''}>${PIC[id].replace('FLAG', G ? COL[G.weakColor] : '#999')}</svg>`;
@@ -118,11 +121,18 @@
       case 'charge': charge(e); break;
       case 'giantOut': vis.giantGo = vis.lastHit; break;
       case 'arrow': fx.push({ k: 'arrow', t: now(), d: .28 }); Sound.play('arrow'); break;
-      case 'poke': { const d = e.d; fx.push({ k: 'later', t: now(), d: .28, end() { vis.hp = Math.max(0, vis.hp - d); vis.kv += 1.2; num('-' + d, enemyX(), enemySize(), .7); } }); break; }
+      case 'poke': { const d = e.d, hp = e.hp; if (!d) { num('막혔다', enemyX() - .8, 2.6, .7); break; } fx.push({ k: 'later', t: now(), d: .28, end() { vis.hp = hp; vis.kv += 1.2; num('-' + d, enemyX(), enemySize(), .7); } }); break; }
       case 'heal': if (e.n) { num('+' + e.n, 1.1, 2.3, .8, '#2f7d4a'); Sound.play('heal'); } break;
       case 'windup': vis.wind = e.cd; if (e.cd === 3) Sound.play('warn'); break;
       case 'struck': struck(e); break;
       case 'junk': shakeA = .6; vis.hurt = now(); break;
+      case 'toss': e.ys.forEach((y, i) => fx.push({ k: 'throw', x: e.x, y, t: now(), d: .34 + i * .06, end() { fx.push({ k: 'pop', x: e.x, y, t: now(), d: .2 }); Sound.play('lock'); } })); break;
+      case 'burn': e.cells.forEach(([x, y]) => fx.push({ k: 'burn', x, y, t: now(), d: .5 })); Sound.play('arrow'); if (e.cells.length) say('불화살! 약점 색이 타 버렸다'); break;
+      case 'flow': vis.flow = now(); Sound.play('splash'); break;
+      case 'saved': shakeA = .9; say('병사들이 천장을 받쳤다! 체력 -2', 3); Sound.play('block'); for (let y = 6; y < ROWS; y++) fx.push({ k: 'flash', y, t: now(), d: .4 }); break;
+      case 'tired': if (e.n < .3) say('적이 지쳤다! 더 크게 밀린다', 3); vis.tired = 1; break;
+      case 'crack': vis.crack = now(); shakeA = .8; Sound.play('hit', 0, 1); say('방패가 깨졌다! 지금 돌격', 3); for (let i = 0; i < 14; i++) fx.push({ k: 'dust', t: now(), d: rand(.4, .8), x: enemyX() - 1.3, y: rand(.5, 3), vx: rand(-4, 2), vy: rand(1, 6), s: rand(.12, .3) }); break;
+      case 'tempo': { const o = T; setTempo(); gt *= T / o; say('장수가 화났다! 북이 빨라진다', 3); Sound.play('warn', .3); break; }
       case 'win': endAt = Math.max(now(), vis.lastHit || 0) + .05; break;
       case 'lose': endAt = now() + .5; Sound.play('lose'); break;
     }
@@ -136,9 +146,9 @@
     for (let i = 1; i < 5; i++) Sound.play('step', (th - t0) * (.45 + i * .11)); // 발소리는 달린 거리에 맞춘다
     fx.push({ k: 'later', t: t0, d: th - t0, end() {
       const big = cl(.5 + e.mult * .1 + n * .02, .5, 1.3); freeze = now() + tune.stop / 60; shakeA = big; vis.kv += 5 + big * 4; vis.white = now();
-      Sound.play('hit', 0, big); if (!e.giant) { vis.hp = Math.max(0, vis.hp - e.d); num('-' + e.d, enemyX() - .2, enemySize() + .1, 1.1 + big * .5, '#b3401a'); }
+      Sound.play('hit', 0, big); if (!e.giant && !e.d) { num('방패에 막혔다', enemyX() - .8, 3, .9); say('약한 카드 5연속이면 방패가 깨져!', 3); } else if (!e.giant) { vis.hp = e.hp; num('-' + e.d, enemyX() - .2, enemySize() + .1, 1.1 + big * .5, '#b3401a'); }
       for (let i = 0; i < 12; i++) fx.push({ k: 'dust', t: now(), d: rand(.3, .6), x: enemyX() - .6, y: rand(.2, 1.6), vx: rand(-3, 2), vy: rand(1, 5), s: rand(.08, .2) });
-      if (e.giant) say('최강 장수가 밀려났다! 진짜 싸움 시작', 3); else if (e.mult > 1) say(`${e.mult}배 돌격! ${e.d}만큼 밀어냈다`);
+      if (e.giant) say('최강 장수가 밀려났다! 진짜 싸움 시작', 3); else if (e.mult > 1 && e.d) say(`${e.mult}배 돌격! ${e.d}만큼 밀어냈다`);
     } });
   }
   function struck(e) { vis.swing = now(); vis.wind = 0; if (e.d) { shakeA = .7; vis.hurt = now(); num('-' + e.d, 1, 2.3, 1, '#b3401a'); Sound.play('hurt'); } else { num('막았다', 1.2, 2.3, .8); Sound.play('block'); } }
@@ -192,15 +202,19 @@
     const f = L.f, u = L.u, gy = ground(); g.save(); g.beginPath(); g.rect(f.x, f.y, f.w, f.h); g.clip();
     g.fillStyle = '#dcddda'; g.fillRect(f.x, f.y, f.w, f.h);
     for (let i = 0; i < 9; i++) { const bx = f.x + ((i * 2.7 + .4) % (f.w / u + 2)) * u - u, bh = (1 + (i * 37 % 5) * .35) * u; g.fillStyle = i % 2 ? '#d0d1ce' : '#c8cac6'; g.fillRect(bx, gy - bh, u * 2.2, bh); } // 먼 언덕 자리
-    g.fillStyle = '#b3b5b1'; g.fillRect(f.x, gy, f.w, f.h); g.fillStyle = '#a4a6a2'; for (let i = 0; i < f.w / u; i++) g.fillRect(f.x + i * u, gy, 2, 7); // 1m 눈금
+    const z = G.cfg.zone;
+    if (z === 1) { g.fillStyle = '#aebbc2'; g.fillRect(f.x, gy - u * .9, f.w, u); g.fillStyle = '#c3ced3'; for (let i = 0; i < 9; i++) g.fillRect(f.x + ((i * 1.9 * u + t * u * .5 * G.flowDir) % (f.w + u * 2) + f.w + u * 2) % (f.w + u * 2) - u, gy - u * (.25 + i % 3 * .22), u * .9, 3); }
+    if (z === 2) { g.fillStyle = '#bcbeb9'; g.fillRect(f.x, gy - u * 1.1, f.w, u * 1.1); for (let i = 0; i < f.w / u; i += 1.2) g.fillRect(f.x + i * u, gy - u * 1.6, u * .7, u * .5); }
+    g.fillStyle = z === 1 ? '#a08f7c' : '#b3b5b1'; g.fillRect(f.x, gy, f.w, f.h); g.fillStyle = '#a4a6a2'; for (let i = 0; i < f.w / u; i++) g.fillRect(f.x + i * u, gy, 2, 7); // 1m 눈금
     const x = enemyX(), over = G.over === 'win' && endAt && t > endAt ? t - endAt : 0;
     if (vis.giant && vis.giantGo && t > vis.giantGo) { const d = t - vis.giantGo; enemy(t, x + Math.max(0, d - .5) * 5, 4.1, 0, d > .5); if (d > 1.3) { vis.giant = false; vis.giantGo = 0; vis.enter = t; } }
     else { const en = vis.enter ? (1 - ease(cl((t - vis.enter) / .6))) * 4 : 0; enemy(t, x + en, enemySize(), over); }
+    const ca = vis.crack ? (t - vis.crack) / .3 : 9; if (G.armor || ca < 1) { const s = 1 + (G.armor ? 0 : ca * .4), px = x - 1.5; g.globalAlpha = G.armor ? 1 : 1 - ca; box(fieldX(px) - u * .2 * s, gy - u * 3 * s, u * .5 * s, u * 2.8 * s, '#c98a3c'); g.globalAlpha = 1; for (let i = 0; i < 5; i++) { g.fillStyle = i < G.streak ? HOT : '#f4f4f1'; g.beginPath(); g.arc(fieldX(px) + u * .05, gy - u * (.55 + i * .5), u * .15, 0, 7); g.fill(); } }
     const q = Math.min(8, vis.q); for (let i = Math.ceil(q) - 1; i >= 0; i--) { const join = i === Math.ceil(q) - 1 ? cl((t - vis.join) / .18) : 1, hop = Math.abs(Math.sin(ph * Math.PI)) * .12; soldier(qx(i) - (1 - join) * .8, hop + Math.sin(join * Math.PI) * .6, 0, 0, i >= 4 ? 1 : .92); }
     drummer(t, ph);
     for (const e of fx) { const a = (t - e.t) / e.d; if (e.k === 'arrow') { g.strokeStyle = INK; g.lineWidth = 3; const ax = fieldX(1.6 + (x - 2.2) * a), ay = gy - (1.2 + Math.sin(a * Math.PI) * 1.1) * u; g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax - .6 * u, ay + .1 * u); g.stroke(); } else if (e.k === 'dust') { const q = t - e.t; g.fillStyle = '#8b8e8a'; const s = e.s * u * (1 - a); g.fillRect(fieldX(e.x + e.vx * q), gy - (e.y + e.vy * q - 7 * q * q) * u, s, s); } }
     g.restore();
-    for (const e of fx) if (e.k === 'squad') squad(e, t, x);
+    for (const e of fx) if (e.k === 'squad') squad(e, t, x); else if (e.k === 'throw') { const a = cl((t - e.t) / e.d), [tx, ty] = cellXY(e.x, e.y), sx = fieldX(x - 1), sy = gy - 2 * u, s = L.c; cell(sx + (tx - sx) * a - s / 2, sy + (ty - sy) * a - Math.sin(a * Math.PI) * 50 - s / 2, JUNK, s); }
     // 체력과 배수
     const bw = Math.min(f.w * .36, 260), y = f.y + 12; bar(f.x + 10, y, bw, 14, G.hp, MAXHP, '#3f8a5a', 1); bar(f.x + f.w - 10 - bw, y, bw, 14, vis.hp, G.ehpMax, '#b3401a', 0);
     text(`북잡이 ${G.hp}` + (G.guard ? `  방패 ${G.guard}` : ''), f.x + 10, y + 26, 16, INK, 'left');
@@ -222,7 +236,8 @@
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < W0; x++) g.fillRect(b.x + x * c + 1, b.y + y * c + 1, c - 2, c - 2);
     if (G.grid[3].some(Boolean)) { g.fillStyle = `rgba(238,106,44,${.25 + .15 * Math.sin(t * 7)})`; g.fillRect(b.x, b.y, L.bw, c * .5); }
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < W0; x++) if (G.grid[y][x]) cell(b.x + x * c, b.y + y * c, G.grid[y][x], c - 1);
-    for (const e of fx) { const a = (t - e.t) / e.d; if (e.k === 'flash') { g.fillStyle = `rgba(255,255,255,${1 - a})`; g.fillRect(b.x - a * 20, b.y + e.y * c, L.bw + a * 40, c); } else if (e.k === 'pop') { g.fillStyle = `rgba(255,255,255,${.6 * (1 - a)})`; g.fillRect(b.x + e.x * c, b.y + e.y * c, c, c); } }
+    if (G.cfg.flow) { const soon = G.cfg.flow - G.stat.beats % G.cfg.flow === 1, d = G.flowDir; g.strokeStyle = soon ? '#2f6f96' : 'rgba(74,127,160,.45)'; g.lineWidth = soon ? 6 : 4; for (let i = 0; i < 3; i++) { const yy = b.y + c * (2.5 + i * 3.2), xx = b.x + L.bw / 2 + d * (((t * .6 + i * .33) % 1) - .5) * L.bw * .5; g.beginPath(); g.moveTo(xx - d * c * .35, yy - c * .35); g.lineTo(xx + d * c * .15, yy); g.lineTo(xx - d * c * .35, yy + c * .35); g.stroke(); } }
+    for (const e of fx) { const a = (t - e.t) / e.d; if (e.k === 'burn') { g.fillStyle = HOT; g.globalAlpha = 1 - a; for (let i = 0; i < 3; i++) g.fillRect(b.x + (e.x + .2 + i * .25) * c, b.y + (e.y + .7 - a * (1 + i * .3)) * c, c * .2, c * .3); g.globalAlpha = 1; } else if (e.k === 'flash') { g.fillStyle = `rgba(255,255,255,${1 - a})`; g.fillRect(b.x - a * 20, b.y + e.y * c, L.bw + a * 40, c); } else if (e.k === 'pop') { g.fillStyle = `rgba(255,255,255,${.6 * (1 - a)})`; g.fillRect(b.x + e.x * c, b.y + e.y * c, c, c); } }
     if (!G.over) {
       const p = G.p, gh = G.ghost(); g.lineWidth = 3; g.strokeStyle = COL[p.c]; G.cells(gh).forEach(([x, y]) => { if (y >= 0) g.strokeRect(b.x + x * c + 3, b.y + y * c + 3, c - 6, c - 6); });
       if (goal && run.b === 0) { g.strokeStyle = HOT; g.setLineDash([5, 4]); G.cells(goal.q).forEach(([x, y]) => g.strokeRect(b.x + x * c + 2, b.y + y * c + 2, c - 4, c - 4)); g.setLineDash([]); }
@@ -234,7 +249,7 @@
     }
     // 왼쪽: 다음 블록
     const lx = b.x - L.side / 2, s = Math.min(15, L.side / 4.6); text('다음', lx, b.y + 10, 16, INK); const nc = G.cells({ s: G.next.s, r: G.next.r, x: 0, y: 0 }), mx = nc.reduce((a, q) => a + q[0], 0) / nc.length, my = nc.reduce((a, q) => a + q[1], 0) / nc.length; nc.forEach(([x, y]) => cell(lx + (x - mx - .5) * s, b.y + 48 + (y - my - .5) * s, G.next.c, s - 1));
-    text('적 공격', lx, b.y + 98, 14, INK); text(G.cd, lx, b.y + 122, 28, G.cd <= 3 ? '#b3401a' : INK); text('박자 뒤', lx, b.y + 144, 13, INK);
+    text({ hit: '때리기', toss: '던지기', row: '방해 줄', fire: '불화살', pillar: '기둥' }[G.nextAtk], lx, b.y + 98, 14, INK); text(G.cd, lx, b.y + 122, 28, G.cd <= 3 ? '#b3401a' : INK); text('박자 뒤', lx, b.y + 144, 13, INK);
     // 오른쪽: 연속 계단
     const rx = b.x + L.bw + L.side / 2, top = b.y + 74, gh = Math.max(60, c * ROWS - 74 - 80), m = RULE.steps[2], bw = Math.min(22, L.side - 26), up = cl(1 - (t - vis.up) / .35);
     text('공격', rx, b.y + 10, 14, INK); text(G.mult + '배', rx, b.y + 36, Math.min(30, L.side * .5) * (1 + up * .4), G.level ? '#b3401a' : INK); text('연속 ' + G.streak, rx, b.y + 58, 13, INK);
@@ -278,12 +293,13 @@
   }
 
   // ---------- 전투 시작과 끝 ----------
+  function setTempo() { T = 60 / (G.bpm * tune.speed); W = Math.min(G.cfg.win * (1 + .12 * Math.min(3, run.tries)) * tune.win * T, .29 * T); }
   function begin(b, hard) {
     run.b = b; run.hard = hard; run.seed = (Math.random() * 1e9) | 0; store.set('bk-run', run);
-    G = new Game({ b, deck: run.deck, hp: run.hp, seed: run.seed, hard, tries: run.tries }); T = 60 / (G.bpm * tune.speed); W = Math.min(BATTLES[b].win * (1 + .12 * run.tries) * tune.win * T, .29 * T);
+    G = new Game({ b, deck: run.deck, hp: run.hp, seed: run.seed, hard, tries: run.tries }); setTempo();
     gt = -3.4 * T; kNext = 1; kEnd = 1; kSound = -2; fx = []; handKey = ''; hand.innerHTML = ''; goalN = -1; endAt = 0; dropAt = 0;
     vis = { px: G.p.x, py: G.p.y, hp: G.ehpMax, kx: 0, kv: 0, q: 0, drum: -9, hurt: -9, swing: -9, white: -9, join: -9, up: -9, giant: G.giant, wind: 0, lastHit: 0 };
-    G.take(); layout(); drawHand(); close(); mode = 'play'; say(b ? `${b + 1}전투 · ${G.cfg.place} · 새 악기 ${G.cfg.add}` : '하늘에서 블록이 떨어진다!', 3);
+    G.take(); layout(); drawHand(); close(); mode = 'play'; say(b ? `${b + 1}전투 · ${G.cfg.place}` : '하늘에서 블록이 떨어진다!', 3);
   }
   function open(html) { ov.innerHTML = html; ov.className = 'on'; const f = ov.querySelector('.go'); if (f) f.focus({ preventScroll: true }); }
   function close() { ov.className = ''; ov.innerHTML = ''; }
@@ -296,8 +312,8 @@
 <div><svg viewBox="0 0 120 76"><g class="a-blk">${B(47, 31, '#cf5a48')}${B(60, 31, '#cf5a48')}</g><circle cx="60" cy="38" r="20" fill="none" stroke="#26282a" stroke-width="2"/><circle class="a-ring" cx="60" cy="38" r="20" fill="none" stroke="#ee6a2c" stroke-width="3.5"/><g class="a-tap"><path d="M84 54l6 18 5-7 8-1z" fill="#26282a"/></g></svg><p><b>링이 겹칠 때 톡</b>카드가 블록을 밀고 돌려</p></div>
 <div><svg viewBox="0 0 120 76"><g class="a-line">${[0, 1, 2].map(i => B(6 + i * 13, 54, '#7b7e80')).join('')}</g><g class="a-fall">${B(45, 54, '#4a7fc4')}</g>${[52, 62, 72].map(x => man(x, '#4a7fc4', 'a-run')).join('')}<g class="a-big"><rect x="98" y="28" width="18" height="33" fill="#63686c"/><rect x="101" y="17" width="12" height="11" fill="#8e9396"/></g></svg><p><b>줄을 채우면 돌격</b>블록이 병사가 돼</p></div>
 <div><svg viewBox="0 0 120 76">${man(10, '#8b8e90', 'a-1')}${[38, 49].map(x => man(x, '#8b8e90', 'a-2')).join('')}${[78, 88, 98, 108].map(x => man(x, '#ee6a2c', 'a-3')).join('')}<g font-family="Jua" font-size="17" text-anchor="middle" fill="#26282a"><text x="15" y="30">1</text><text x="48" y="30">2배</text><text x="96" y="30" font-size="23">4배!</text></g></svg><p><b>이어 치면 강해져</b>약한 카드일수록 좋아</p></div></div>
-<div class="row"><button class="go">북 치러 가기</button>${can ? `<button class="alt" id="cont">${saved.b + 1}전투부터 잇기</button>` : ''}</div><p class="sub">1단계 시험판 · 회색 상자 · 1~3전투${matchMedia('(pointer:fine)').matches ? ' · 키보드: ← → 밀기, ↑ 돌리기, 스페이스 도움, ↓ 내리기' : ''}</p>`);
-    on('.go', () => { run = newRun(); begin(0, false); }); on('#cont', () => { run = saved; begin(run.b, run.hard); });
+<div class="row"><button class="go">북 치러 가기</button>${can ? `<button class="alt" id="cont">${saved.b + 1}전투부터 잇기</button>` : ''}</div><p class="sub">2단계 시험판 · 회색 상자 · 10전투, 약 30분${matchMedia('(pointer:fine)').matches ? ' · 키보드: ← → 밀기, ↑ 돌리기, 스페이스 도움, ↓ 내리기' : ''}</p>`);
+    on('.go', fresh); on('#cont', () => { run = saved; begin(run.b, run.hard); });
   }
   function pause() {
     if (mode !== 'play') return; mode = 'pause';
@@ -313,7 +329,7 @@
     let left = run.hard ? 2 : 1; const R = rng(run.seed + 7);
     const pick = () => { const o = offer(run.b, R); open(`<h2>${G.cfg.name} 물리쳤다!</h2><p>데려갈 카드 한 장${run.hard ? ` · 험한 길 상 ${left}장 남음` : ''}</p><div class="row">${o.map(c => cardBtn(c, CARDS[c.id].weak ? '' : '<span class="sub">틀리면 방해 줄</span>')).join('')}</div>`); on('.pick', i => { run.deck.push(o[i]); --left ? pick() : join(); }); };
     const join = () => { const p = pairs(run.deck).slice(0, 3); if (!p.length) return road(); open(`<h2>같은 카드 합치기</h2><p>두 장이 별 카드 한 장이 돼. 연속도 더 빨리 올라.</p><div class="row">${p.map(c => cardBtn({ id: c.id, lv: c.lv + 1 }, `<span class="sub">${CARDS[c.id].name}${stars(c.lv)} 2장 →</span>`)).join('')}</div><button class="alt">그냥 가기</button>`); on('.pick', i => { run.deck = merge(run.deck, p[i]); Sound.play('up'); road(); }); on('.alt', road); };
-    const road = () => { const n = BATTLES[run.b + 1]; open(`<h2>어느 길로 갈까?</h2><p>다음 적: ${n.name}</p><div class="row"><button class="pick"><b>편한 길</b><span>카드 상 1장</span><span class="sub">보통 빠르기</span></button><button class="pick strong"><b>험한 길</b><span>카드 상 2장</span><span class="sub">빠른 북, 센 적</span></button></div>`); on('.pick', i => begin(run.b + 1, i === 1)); };
+    const road = () => { const n = BATTLES[run.b + 1]; open(`<h2>어느 길로 갈까?</h2><p>${n.place}, ${n.name}${n.news ? '<br>' + n.news : ''}<br>새 악기: ${n.add}</p><div class="row"><button class="pick"><b>편한 길</b><span>카드 상 1장</span><span class="sub">보통 빠르기</span></button><button class="pick strong"><b>험한 길</b><span>카드 상 2장</span><span class="sub">빠른 북, 센 적</span></button></div>`); on('.pick', i => begin(run.b + 1, i === 1)); };
     pick();
   }
   function lost() {
@@ -321,8 +337,12 @@
     open(`<h2>${G.why === 'top' ? '블록이 하늘에 닿았다' : '북잡이가 쓰러졌다'}</h2><p>${G.why === 'top' ? '아래 줄의 빈칸부터 메워 봐.' : '방패병과 취사병을 써 봐.'} 적도 조금 지쳤어.</p><div class="row"><button class="go">다시 하기</button><button class="alt">처음으로</button></div>`); on('.go', () => begin(run.b, run.hard)); on('.alt', title);
   }
   function finish() {
-    const acc = Math.round(run.ok / Math.max(1, run.taps) * 100), s = acc + Math.min(40, run.best * 2) - run.falls * 8, rank = s > 115 ? '으뜸' : s > 90 ? '버금' : '새내기'; store.set('bk-run', null);
-    open(`<h2>초원을 지켰다!</h2><p>북잡이 등급</p><h1>${rank}</h1><div class="stats"><div><b>${acc}%</b>박자</div><div><b>${run.best}</b>최고 연속</div><div><b>${run.maxHit}</b>최고 한 방</div><div><b>${Math.round(run.sec / 60)}분</b>싸운 시간</div></div><p>다음 단계에서 강가와 성벽, 최강 장수가 열려요.</p><button class="go">다른 카드로 다시</button>`); on('.go', () => { run = newRun(); begin(0, false); });
+    const acc = Math.round(run.ok / Math.max(1, run.taps) * 100), s = acc + Math.min(40, run.best * 2) - run.falls * 8, rank = s > 115 ? '으뜸' : s > 90 ? '버금' : '새내기'; store.set('bk-run', null); store.set('bk-clear', 1);
+    open(`<h2>최강 장수를 이겼다!</h2><p>북잡이 등급</p><h1>${rank}</h1><div class="stats"><div><b>${acc}%</b>박자</div><div><b>${run.best}</b>최고 연속</div><div><b>${run.maxHit}</b>최고 한 방</div><div><b>${Math.round(run.sec / 60)}분</b>싸운 시간</div></div><p>다시 하면 첫 동료를 고를 수 있어.</p><button class="go">다른 카드로 다시</button>`); on('.go', fresh);
+  }
+  function fresh() { // 한 번 이긴 뒤에는 첫 동료를 골라 다른 조합으로 시작
+    run = newRun(); if (!store.get('bk-clear')) return begin(0, false); const o = ['bow', 'runner', 'wood'].map(id => ({ id, lv: 1 }));
+    open(`<h2>첫 동료 고르기</h2><div class="row">${o.map(c => cardBtn(c)).join('')}</div>`); on('.pick', i => { run.deck.push(o[i]); begin(0, false); });
   }
 
   // ---------- 조절판(개발용) ----------
@@ -330,7 +350,7 @@
   function dev() {
     const d = $('dev'); d.className = 'on'; const ms = fps.reduce((a, f) => a + f[0], 0) / fps.length, w = fps.map(f => f[1]).sort((a, b) => a - b)[fps.length * .95 | 0];
     d.innerHTML = `<b>조절판 · ${(1 / ms).toFixed(0)}프레임, 그리기 ${w.toFixed(1)}ms</b>` + SL.map(([k, n, a, b, s]) => `<label for="t-${k}">${n}<input id="t-${k}" type="range" min="${a}" max="${b}" step="${s}" value="${tune[k]}"><span>${tune[k]}</span></label>`).join('') + '<div style="display:flex;gap:6px"><button id="ab">처음 값과 비교</button><button id="sv">저장 1</button><button id="ld">불러오기 1</button></div><button id="cx">닫기</button>';
-    const use = v => { Object.assign(tune, v); store.set('bk-tune', tune); const o = T, ot = tune.speed; T = 60 / (G.bpm * ot); gt *= T / o; W = Math.min(G.cfg.win * (1 + .12 * run.tries) * tune.win * T, .29 * T); };
+    const use = v => { Object.assign(tune, v); store.set('bk-tune', tune); const o = T; setTempo(); gt *= T / o; };
     SL.forEach(([k]) => $('t-' + k).addEventListener('input', e => { use({ [k]: +e.target.value }); e.target.nextElementSibling.textContent = tune[k]; }));
     let keep = null; $('ab').onclick = () => { if (keep) { use(keep); keep = null; } else { keep = Object.assign({}, tune); use(BASE); } const k2 = keep; SL.forEach(([k]) => { const i = $('t-' + k); i.value = tune[k]; i.nextElementSibling.textContent = tune[k]; }); $('ab').textContent = k2 ? '내 값으로' : '처음 값과 비교'; };
     $('sv').onclick = () => { store.set('bk-pre', tune); $('sv').textContent = '저장됨'; }; $('ld').onclick = () => { const p = store.get('bk-pre'); if (p) { use(p); dev(); } }; $('cx').onclick = () => d.className = '';

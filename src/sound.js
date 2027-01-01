@@ -30,6 +30,11 @@
     rim: t => { tone(beatBus, t, 620, 480, .05, .3, 'triangle'); hiss(beatBus, t, .03, .2, 2600); },               // 북 테두리(예비 박)
     sogo: (t, v = 1) => { tone(beatBus, t, 320, 190, .12, .4 * v); hiss(beatBus, t, .04, .18 * v, 1800); },         // 작은북
     kkwaeng: (t, v = 1) => [1130, 1570, 2290].forEach((f, i) => tone(beatBus, t, f, f * .97, .16, .07 * v / (1 + i * .4), 'square')), // 꽹과리
+    jangDeep: t => tone(beatBus, t, 190, 110, .18, .4), jangHigh: t => { tone(beatBus, t, 520, 430, .07, .25, 'triangle'); hiss(beatBus, t, .03, .15, 3200); }, // 장구
+    jing: t => [196, 294, 411].forEach((f, i) => tone(beatBus, t, f, f * .96, 1.5, .13 / (1 + i))),                                                          // 징
+    piri: (t, f) => tone(beatBus, t, f, f, .26, .06, 'square'), nabal: t => { tone(beatBus, t, 147, 149, .5, .11, 'sawtooth'); },                            // 피리, 나발
+    geo: (t, f) => { tone(beatBus, t, f, f * .99, .5, .3, 'triangle'); hiss(beatBus, t, .02, .12, 1500); }, tae: (t, f) => tone(beatBus, t, f, f * 1.01, .3, .05, 'sawtooth'), // 거문고, 태평소
+    splash: t => hiss(hitBus, t, .2, .2, 1200, .7),
     good: (t, n) => { const f = 392 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16, 19][Math.min(8, n)] / 12); tone(hitBus, t, f, f, .16, .3, 'triangle'); hiss(hitBus, t, .03, .25, 3000); },
     up: t => [523, 659, 784].forEach((f, i) => tone(hitBus, t + i * .05, f, f, .2, .22, 'triangle')),
     miss: t => tone(hitBus, t, 130, 90, .14, .3, 'sawtooth'),
@@ -52,6 +57,13 @@
     S.play('buk', dt, k % 4 === 1 ? 1 : .68);
     if (b >= 1) { S.play('sogo', dt + T * .5, .7); if (k % 4 === 0) S.play('sogo', dt + T * .75, 1); }
     if (b >= 2) { if (k % 2 === 0) S.play('kkwaeng', dt, 1); if (k % 4 === 3) { S.play('kkwaeng', dt + T / 3, .5); S.play('kkwaeng', dt + T * 2 / 3, .7); } }
+    const P5 = [294, 330, 392, 440, 494, 587], mel = [0, 2, 3, -1, 4, 3, 2, -1, 5, 4, 3, 2, 3, -1, 0, -1], n = mel[k % 16];
+    if (b >= 3) { S.play(k % 2 ? 'jangDeep' : 'jangHigh', dt); if (k % 4 === 2) S.play('jangHigh', dt + T * .5); }
+    if (b >= 4 && k % 8 === 1) S.play('jing', dt);
+    if (b >= 5 && n >= 0 && (b < 8 || k % 32 < 16)) S.play('piri', dt, P5[n] * 2);
+    if (b >= 6 && k % 8 === 5) S.play('nabal', dt);
+    if (b >= 7) { const g2 = mel[(k * 3 + 2) % 16]; if (g2 >= 0) S.play('geo', dt, P5[g2] / 2); if (k % 2) S.play('geo', dt + T * .5, P5[0] / 2); }
+    if (b >= 8 && k % 32 >= 16 && n >= 0) { S.play('tae', dt, P5[n] * 2); S.play('tae', dt + T * .5, P5[Math.min(5, n + 1)] * 2); }
   };
   window.Sound = S;
 })();

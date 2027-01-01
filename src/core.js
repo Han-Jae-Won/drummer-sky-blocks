@@ -21,15 +21,26 @@
     flag:   { name: '깃발병', slot: 2, weak: 1, tip: '약점 색으로' },
     cook:   { name: '취사병', slot: 2, weak: 1, tip: '체력 채우기' },
     runner: { name: '전령',   slot: 2, weak: 1, tip: '카드 새로 뽑기' },
-    wood:   { name: '목수',   slot: 2, weak: 1, tip: '바로 굳히고 메우기' },
-    zhang:  { name: '장비',   slot: 2, weak: 0, tip: '두 줄 부수기' }
+    wood:   { name: '목수',   slot: 2, weak: 1, tip: '굳히고 메우기' },
+    zhang:  { name: '장비',   slot: 2, weak: 0, tip: '아래 두 줄 부수기' },
+    guan:   { name: '관우',   slot: 2, weak: 0, tip: '꽉 찬 두 줄 크게' },
+    zhao:   { name: '조운',   slot: 2, weak: 0, tip: '위 두 줄, 연속 지킴' },
+    huang:  { name: '황충',   slot: 2, weak: 0, tip: '두 줄, 적 늦추기' }
   };
   const START = ['spear', 'spear', 'shield', 'shield', 'flag', 'cook'];
 
+  // every: 적 공격 사이 박자(여러 개면 차례로) · atk: 공격 방식 · tire: 이 박자가 지나면 적이 지친다
   const BATTLES = [
-    { name: '들도적',     place: '초원 아침', bpm: 60, win: .27, W: 6, hp: 210, every: 15, dmg: 2, bag: 'OIJLTVDI', kind: .7, add: '큰북',     intro: 1 },
-    { name: '산길 두목',  place: '초원 한낮', bpm: 66, win: .25, W: 7, hp: 430, every: 13, dmg: 2, bag: 'OIJLTVDI', kind: .55, add: '작은북',   size: 2.9 },
-    { name: '수비대장',   place: '초원 노을', bpm: 72, win: .23, W: 7, hp: 620, every: 13, dmg: 3, bag: 'OIJLTVD', kind: .6, add: '꽹과리', size: 3.2 }
+    { zone: 0, name: '들도적',      place: '초원 아침', bpm: 60, win: .28, W: 6, hp: 300, every: [16], dmg: 2, bag: 'OIJLTVDI', kind: 0.9, add: '큰북', intro: 1, save: 3 },
+    { zone: 0, name: '산길 두목',   place: '초원 한낮', bpm: 66, win: .27, W: 7, hp: 560, every: [14], dmg: 2, bag: 'OIJLTVDI', kind: 0.85, add: '작은북', size: 2.9, save: 3 },
+    { zone: 0, name: '수비대장',    place: '초원 노을', bpm: 72, win: .26, W: 7, hp: 850, every: [13], dmg: 3, bag: 'OIJLTVD', kind: 0.85, add: '꽹과리', size: 3.2, save: 3 },
+    { zone: 1, name: '뱃사공 장수', place: '강가 안개', bpm: 76, win: .25, W: 7, hp: 1000, every: [13], dmg: 3, bag: 'OIJLTVD', kind: 0.8, add: '장구', size: 2.8, flow: 4, news: '물살이 블록을 옆으로 밀어', save: 2 },
+    { zone: 1, name: '물길 쌍둥이', place: '강가 비',   bpm: 80, win: .25, W: 8, hp: 1200, every: [10], dmg: 2, bag: 'OIJLTVD', kind: 0.8, add: '징', size: 2.7, atk: ['toss', 'hit'], news: '적이 방해 블록을 던져', save: 2 },
+    { zone: 1, name: '다리 지킴이', place: '강가 밤',   bpm: 84, win: .25, W: 7, hp: 1100, every: [15], dmg: 3, bag: 'OIJLTVDSZ', kind: 0.9, add: '피리', size: 3.3, flow: 6, atk: ['hit', 'row'], news: '아래에서 방해 줄이 솟아', save: 3 },
+    { zone: 2, name: '성문 돌격대', place: '성벽 새벽', bpm: 90, win: .25, W: 6, hp: 1450, every: [8], dmg: 2, bag: 'OIJLTVDSZ', kind: 0.85, add: '나발', size: 2.7, news: '좁은 보드, 잦은 공격', save: 2 },
+    { zone: 2, name: '불화살 부대', place: '성벽 한낮', bpm: 96, win: .25, W: 6, hp: 1350, every: [11], dmg: 3, bag: 'OIJLTVDSZ', kind: 0.85, add: '거문고', size: 2.9, atk: ['fire', 'hit'], news: '불화살이 블록 색을 태워', save: 2 },
+    { zone: 2, name: '쌍창 장수',   place: '성벽 노을', bpm: 102, win: .25, W: 5, hp: 1350, every: [12, 4, 8], dmg: 2, bag: 'OIJLTVDV', kind: 0.9, add: '태평소', size: 3.3, atk: ['hit', 'hit', 'pillar'], news: '엇박 공격과 기둥 블록', save: 3 },
+    { zone: 2, name: '최강 장수',   place: '성벽 꼭대기', bpm: 90, rise: [90, 99, 108], win: .26, W: 7, hp: 2000, every: [12, 8], dmg: 3, bag: 'OIJLTVDSZ', kind: 0.85, add: '모든 악기', size: 4.1, atk: ['hit', 'toss', 'hit', 'row'], armor: 1, news: '약한 카드 5연속으로 방패를 깨!', save: 3 }
   ];
 
   const SHAPES = {
@@ -55,8 +66,8 @@
       this.R = rng(o.seed); this.ev = [];
       this.bpm = b.bpm * (hard ? 1.12 : 1);
       this.grid = Array.from({ length: ROWS }, () => Array(this.W).fill(0));
-      this.ehpMax = this.ehp = Math.round(b.hp * (hard ? 1.25 : 1) * Math.max(.4, 1 - .2 * (o.tries || 0)));
-      this.hp = o.hp; this.guard = 0; this.every = b.every - (hard ? 1 : 0); this.cd = this.every + 4; this.dmg = b.dmg + (hard ? 1 : 0);
+      this.ehpMax = this.ehp = Math.round(b.hp * (hard ? 1.25 : 1) * Math.max(.3, 1 - .2 * (o.tries || 0)));
+      this.hp = o.hp; this.guard = 0; this.turnNo = 0; this.cd = this.wait(0) + 4; this.saves = (b.save || 0) + 2 * Math.min(4, o.tries || 0); this.armor = !!b.armor; this.phase = 0; this.flowDir = 1; this.sec = 0; this.tired = 0; this.tire = Math.round((b.tire || 3) * this.bpm); this.dmg = b.dmg + (hard && b.every[0] > 8 ? 1 : 0);
       this.weakColor = 1 + (this.R() * 3 | 0);
       this.streak = 0; this.best = 0; this.rest = 0; this.acted = false; this.over = null; this.grounded = false;
       this.stat = { good: 0, perfect: 0, miss: 0, lines: 0, maxHit: 0, beats: 0 };
@@ -69,7 +80,9 @@
       }
       this.next = this.make(); this.spawn();
     }
-    emit(t, d) { this.ev.push(Object.assign({ t }, d)); }
+    wait(i) { const e = this.cfg.every; return e[i % e.length] - (this.hard && e[i % e.length] > 5 ? 1 : 0); }
+    get nextAtk() { const a = this.cfg.atk || ['hit']; return a[this.turnNo % a.length]; }
+    emit(t, d) { const e = Object.assign({ t }, d); this.ev.push(e); return e; }
     draw(s) {
       if (!this.piles[s].length) this.piles[s] = shuffle(this.deck.filter(c => CARDS[c.id].slot === s), this.R);
       return this.piles[s].pop();
@@ -84,9 +97,17 @@
       return { s, r: 0, c, x: (this.W - n) >> 1, y: -top };
     }
     spawn() {
-      this.p = this.next; this.next = this.make(); this.grounded = false; this.count++;
+      this.p = this.next; this.next = this.make(); this.grounded = false; this.count++; this.flowDir = -this.flowDir;
       this.emit('spawn');
-      if (!this.fits(this.p)) this.lose('top');
+      if (!this.fits(this.p)) this.roof();
+    }
+    roof() { // 전투마다 정해진 횟수만큼 살려 준다
+      if (this.saves-- > 0 && this.hp > 1) {
+        this.hp = Math.max(1, this.hp - 2); this.grid.splice(-6, 6); while (this.grid.length < ROWS) this.grid.unshift(Array(this.W).fill(0));
+        this.p.y = Math.min(0, this.p.y); while (!this.fits(this.p) && this.p.y > -3) this.p.y--;
+        this.emit('saved'); return true;
+      }
+      this.lose('top'); return false;
     }
     cells(p) { return cellsOf(p.s, p.r).map(([x, y]) => [x + p.x, y + p.y]); }
     fits(p) { return this.cells(p).every(([x, y]) => x >= 0 && x < this.W && y < ROWS && (y < 0 || !this.grid[y][x])); }
@@ -98,16 +119,30 @@
 
     // ---------- 박자 ----------
     beat() {
-      if (this.over) return; this.stat.beats++;
+      if (this.over) return; this.stat.beats++; this.sec += 60 / this.bpm;
+      const late = this.stat.beats - this.tire; if (late >= 0 && late % 16 === 0) { this.tired += .25; this.emit('tired', { n: this.tired }); }
       const q = this.at({ y: this.p.y + 1 });
       if (this.fits(q)) { this.p = q; this.grounded = false; } else this.grounded = true;
+      if (this.cfg.flow && !this.grounded && this.stat.beats % this.cfg.flow === 0 && this.fits(this.at({ x: this.p.x + this.flowDir }))) { this.p = this.at({ x: this.p.x + this.flowDir }); this.emit('flow'); }
       this.cd--;
       if (this.cd <= 3 && this.cd > 0) this.emit('windup', { cd: this.cd });
-      if (this.cd <= 0) {
-        const block = Math.min(this.guard, this.dmg), d = this.dmg - block;
-        this.guard -= block; this.hp = Math.max(0, this.hp - d); this.cd = this.every;
-        this.emit('struck', { d, block }); if (!this.hp) this.lose('hp');
-      }
+      if (this.cd <= 0) this.strike();
+    }
+    strike() {
+      const kind = this.nextAtk; this.turnNo++; this.cd = this.wait(this.turnNo);
+      let full = kind === 'hit' ? this.dmg : 1; const block = Math.min(this.guard, full), d = full - block;
+      this.guard -= block; this.hp = Math.max(0, this.hp - d); this.emit('struck', { d, block, kind }); if (!this.hp) return this.lose('hp');
+      if (kind === 'toss') { const n = Math.max(0, 2 - Math.min(2, this.guard)); this.guard = Math.max(0, this.guard - 2); this.toss(n, 1); }
+      if (kind === 'pillar') this.toss(1, 2);
+      if (kind === 'row') this.junk(1, true);
+      if (kind === 'fire') { const a = []; this.grid.forEach((r, y) => r.forEach((c, x) => c === this.weakColor && a.push([x, y]))); const hit = shuffle(a, this.R).slice(0, 5); hit.forEach(([x, y]) => this.grid[y][x] = 1 + this.weakColor % 3); this.emit('burn', { cells: hit }); }
+    }
+    toss(n, tall) {
+      const me = this.cells(this.p), cols = shuffle([...Array(this.W).keys()], this.R);
+      for (const x of cols) { if (!n) break; let y = 0; while (y < ROWS && !this.grid[y][x]) y++; y--;
+        if (y - tall < 4 || me.some(c => c[0] === x)) continue;
+        const ys = Array.from({ length: tall }, (_, i) => y - i); if (ys.some(v => this.grid[v].filter(Boolean).length >= this.W - 1)) continue;
+        ys.forEach(v => this.grid[v][x] = JUNK); this.emit('toss', { x, ys }); n--; }
     }
     beatEnd() {
       if (this.over) return;
@@ -125,8 +160,9 @@
       this.stat[grade]++; if (ok) this.acted = true;
       const before = this.level;
       if (k.weak) this.streak = ok ? this.streak + lv : Math.max(0, this.streak - RULE.missDrop);
-      else this.streak = 0;
+      else if (c.id !== 'zhao' || !ok) this.streak = 0;
       this.best = Math.max(this.best, this.streak);
+      if (this.armor && k.weak && ok && this.streak >= 5) { this.armor = false; this.emit('crack'); }
       this.emit('card', { slot, dir, id: c.id, lv, grade, ok, weak: k.weak, up: this.level > before });
       this.hand[slot] = this.draw(slot);
       this['do_' + c.id](ok, lv, dir);
@@ -154,21 +190,22 @@
       }
       this.emit('nail', { n }); this.lock();
     }
-    do_zhang(ok, lv) {
-      if (!ok) return this.junk(1);
-      const rows = []; for (let y = ROWS - 1; y >= 0 && rows.length < 2; y--) if (this.grid[y].some(Boolean)) rows.push(y);
-      if (rows.length) this.charge(rows, 1 + lv, true); else this.hurt(4 * lv);
-    }
+    hero(ok, rows, k, miss) { if (!ok) return this.junk(miss); if (rows.length) this.charge(rows.slice(0, 2), k, true); else this.hurt(4 * k); }
+    get used() { return this.grid.map((r, y) => [y, r.filter(Boolean).length]).filter(a => a[1]); }
+    do_zhang(ok, lv) { this.hero(ok, this.used.reverse().map(a => a[0]), 1 + lv, 1); }
+    do_guan(ok, lv) { this.hero(ok, this.used.sort((a, b) => b[1] - a[1]).map(a => a[0]), 2 + lv, 2); }
+    do_zhao(ok, lv) { this.hero(ok, this.used.map(a => a[0]), lv, 1); }
+    do_huang(ok, lv) { if (ok) this.cd += 4 + 2 * lv; this.hero(ok, this.used.sort((a, b) => b[1] - a[1]).map(a => a[0]), lv, 1); }
     drop() { if (this.over) return; this.p = this.ghost(); this.emit('slam'); this.lock(); }
 
     junk(n) {
-      while (n--) { const g = this.R() * this.W | 0; if (this.grid[0].some(Boolean)) return this.lose('top'); this.grid.shift(); this.grid.push(Array.from({ length: this.W }, (_, x) => x === g ? 0 : JUNK)); }
+      while (n--) { const g = this.R() * this.W | 0; if (this.grid[0].some(Boolean) && !this.roof()) return; this.grid.shift(); this.grid.push(Array.from({ length: this.W }, (_, x) => x === g ? 0 : JUNK)); }
       while (!this.fits(this.p)) this.p = this.at({ y: this.p.y - 1 });
       this.emit('junk');
     }
     lock() {
       const cs = this.cells(this.p);
-      if (cs.some(c => c[1] < 0)) return this.lose('top');
+      if (cs.some(c => c[1] < 0)) { if (this.roof()) this.spawn(); return; }
       cs.forEach(([x, y]) => this.grid[y][x] = this.p.c);
       this.emit('lock', { cells: cs });
       const rows = []; this.grid.forEach((r, y) => r.every(Boolean) && rows.push(y));
@@ -180,17 +217,22 @@
     charge(rows, mult, hero) {
       rows = rows.slice().sort((a, b) => a - b); let base = 0; const cells = [];
       rows.forEach(y => this.grid[y].forEach((c, x) => { if (c) { cells.push({ x, y, c }); base += c === JUNK ? .5 : c === this.weakColor ? 2 : 1; } }));
-      const d = Math.ceil(base * mult * (1 + .5 * (rows.length - 1)));
+      const d = this.armor ? 0 : Math.ceil(base * mult * (1 + .5 * (rows.length - 1)) * (1 + this.tired));
       rows.forEach(y => { this.grid.splice(y, 1); this.grid.unshift(Array(this.W).fill(0)); });
       if (hero) while (!this.fits(this.p) && this.p.y > -3) this.p = this.at({ y: this.p.y - 1 });
       this.stat.lines += rows.length; this.stat.maxHit = Math.max(this.stat.maxHit, d);
-      this.emit('charge', { rows, cells, d, mult, hero, giant: this.giant });
+      const ev = this.emit('charge', { rows, cells, d, mult, hero, giant: this.giant });
       if (!hero) this.streak = 0;                     // 모인 병사가 모두 달려 나간다
       if (this.giant) { this.giant = false; this.emit('giantOut'); } else this.hurt(d, true);
+      ev.hp = this.ehp;
     }
     hurt(d, big) {
       if (this.giant) return;
-      this.ehp = Math.max(0, this.ehp - d); if (!big) this.emit('poke', { d });
+      if (this.armor) { if (!big) this.emit('poke', { d: 0, hp: this.ehp }); return; }
+      this.ehp = Math.max(0, this.ehp - d);
+      if (this.cfg.armor && this.phase < 2 && this.ehp <= this.ehpMax * (2 - this.phase) / 3) { // 3분의 1마다 방패를 다시 들고 북이 빨라진다
+        this.ehp = Math.ceil(this.ehpMax * (2 - this.phase) / 3); this.phase++; this.armor = true; this.bpm = this.cfg.rise[this.phase] * (this.hard ? 1.12 : 1); this.emit('tempo'); }
+      if (!big) this.emit('poke', { d, hp: this.ehp });
       if (!this.ehp && !this.over) { this.over = 'win'; this.emit('win'); }
     }
 
@@ -223,7 +265,7 @@
 
   // ---------- 전투 사이 ----------
   function offer(b, R) {
-    const pool = [['spear', 2], ['horse', 3], ['shield', 2], ['bow', 4], ['flag', 2], ['cook', 2], ['runner', 3], ['wood', 3], ['zhang', b ? 4 : 2]], out = [];
+    const pool = [['spear', 2], ['horse', 3], ['shield', 2], ['bow', 4], ['flag', 2], ['cook', 2], ['runner', 3], ['wood', 3], ['zhang', b ? 3 : 2], ...(b > 1 ? [['guan', 2], ['zhao', 2], ['huang', 2]] : [])], out = [];
     while (out.length < 3) { let s = pool.reduce((a, p) => a + p[1], 0) * R(), i = 0; while ((s -= pool[i][1]) > 0) i++; out.push({ id: pool[i][0], lv: 1 }); pool.splice(i, 1); }
     return out;
   }
