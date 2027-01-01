@@ -42,7 +42,7 @@
   const tipOf = c => { const k = CARDS[c.id]; return k.tip; };
 
   // ---------- 상태 ----------
-  const DROPS = [$('bDrop'), $('bDrop2')]; DROPS.forEach(e => e.classList.add('dr'));
+  const DROPS = [$('bDrop2')]; DROPS.forEach(e => e.classList.add('dr')); // 내리기는 오른쪽 하나만
   const setLang = v => { if (Voice.on) Voice.stop(); Lang.en = v; store.set('bk-lang', v ? 'en' : 'ko'); handKey = ''; DROPS.forEach(e => e.lastChild.nodeValue = tr('내리기')); document.title = tr('북잡이와 하늘블록'); };
   let G = null, run = null, mode = 'menu', gt = 0, T = 1, W = 1, kNext = 0, kEnd = 1, kSound = -2, last = 0, L = {}, dpr = 1;
   let titleOn = true, fx = [], vis = {}, freeze = 0, shakeA = 0, hint = '', hintT = 0, goal = null, goalN = -1, endAt = 0, fps = [], err = null;
@@ -66,33 +66,49 @@
     }
     L = { w, h, port, c, f, b, H, side, bw: c * bw, hx: port ? w / 2 : f.x + f.w / 2, hy: port ? f.h + 15 : f.h + 24, u: Math.min((f.h - 40) / 4.7, f.w / 10.5) }; sprites = {}; Art.clear();
     Object.assign(hand.style, { left: H.x + 'px', top: H.y + 'px', width: H.w + 'px', height: H.h + 'px' });
-    // 내리기는 양쪽에 하나씩: 세로 화면은 보드 양옆, 가로 화면은 보드 왼쪽과 카드 오른쪽 끝. 쉬기는 체력 막대 사이
+    // 오른쪽 하나만: 내리기 버튼 위에 맨 아래 오른쪽(도움) 카드를 얹는다. 쉬기는 체력 막대 사이
     const bs = Math.min(84, side - 8), place = (el, x, y, w, hh) => Object.assign(el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: hh + 'px' }), bot = b.y + c * ROWS, dh = port ? 76 : 84;
-    place($('bPause'), f.x + f.w / 2 - 21, f.w < 560 ? 54 : 8, 42, 42); place(DROPS[0], b.x - side / 2 - bs / 2 - 1, bot - dh, bs, dh);
-    if (port) place(DROPS[1], b.x + L.bw + side / 2 - bs / 2 + 1, bot - dh, bs, dh); else place(DROPS[1], H.x + H.w + 12, H.y, dw, H.h);
+    place($('bPause'), f.x + f.w / 2 - 21, f.w < 560 ? 54 : 8, 42, 42);
+    if (port) { const rx = b.x + L.bw + side / 2 - bs / 2 + 1; place(DROPS[0], rx, bot - dh, bs, dh); L.sideRect = [rx, bot - dh - 126, bs, 118]; }
+    else { const rx = H.x + H.w + 12, sh = Math.round(H.h * .56); L.sideRect = [rx, H.y, dw, sh]; place(DROPS[0], rx, H.y + sh + 8, dw, H.h - sh - 8); }
+    placeSide();
   }
+  function placeSide() { const el = hand.children[2]; if (el && L.sideRect) Object.assign(el.style, { left: L.sideRect[0] + 'px', top: L.sideRect[1] + 'px', width: L.sideRect[2] + 'px', height: L.sideRect[3] + 'px' }); }
 
   // ---------- 손패 ----------
   let handKey = '';
   function drawHand() {
     const key = G.hand.map(c => c.id + c.lv).join() + G.weakColor; if (key === handKey) return; const old = handKey.split(','); handKey = key;
+    // 맨 아래는 왼쪽 이동 / 바꾸기 / 오른쪽 이동, 도움 카드는 오른쪽 내리기 위에
+    const paint = (el, c, i, dir, label, pic) => {
+      const k = CARDS[c.id];
+      el.className = 'card s' + i + (i === 2 ? ' side' : '') + (k.weak ? '' : ' strong') + (c.lv > 1 ? ' star' : ''); el.dataset.i = i; el.dataset.dir = dir;
+      el.innerHTML = `<div class="top j">${label}${stars(c.lv)}<em>${k.weak ? '+' + (c.lv + (c.id === 'runner' ? 1 : 0)) : c.id === 'zhao' ? '' : '0'}</em></div><div class="pic">${pic}</div><div class="tip">${label === k.name ? (k.weak ? tipOf(c) : tipOf(c) + (easy ? '' : ' <span class="sub">위험!</span>')) : k.name + ' · ' + tipOf(c)}</div>` +
+        `<button class="tap" data-d="${dir}" aria-label="${label}: ${k.name} ${k.tip}"></button>`; Lang.dom(el);
+    };
     G.hand.forEach((c, i) => {
-      let el = hand.children[i]; const k = CARDS[c.id], same = (old[i] || '').replace(/\d$/, '') === c.id && old[i] && i < 2;
+      let el = hand.children[i]; const same = (old[i] || '').replace(/\d$/, '') === c.id && old[i] && i < 2;
       if (!el) { el = document.createElement('div'); hand.append(el); el.addEventListener('pointerdown', tapCard); }
-      el.className = 'card s' + i + (k.weak ? '' : ' strong') + (c.lv > 1 ? ' star' : '') + (same ? '' : ' pop'); el.dataset.i = i;
-      const man = `<img src="${Art.portrait(c.id)}" alt="">`, pic = i ? man + art(c.id) : art(c.id) + man + art(c.id, 1);
-      el.innerHTML = `<div class="top j">${k.name}${stars(c.lv)}<em>${k.weak ? '+' + (c.lv + (c.id === 'runner' ? 1 : 0)) : c.id === 'zhao' ? '' : '0'}</em></div><div class="pic">${pic}</div><div class="tip">${k.weak ? tipOf(c) : tipOf(c) + (easy ? '' : ' <span class="sub">위험!</span>')}</div>` +
-        (i ? `<button class="tap" data-d="0" aria-label="${k.name}: ${k.tip}"></button>` : `<button class="tap l" data-d="-1" aria-label="${k.name} 왼쪽"></button><button class="tap r" data-d="1" aria-label="${k.name} 오른쪽"></button>`); Lang.dom(el);
+      const man = `<img src="${Art.portrait(c.id)}" alt="">`;
+      if (i === 0) paint(el, c, 0, -1, '◀ 왼쪽 이동', art(c.id) + man);
+      else if (i === 1) paint(el, c, 1, 0, '⟳ 바꾸기', man + art(c.id));
+      else paint(el, c, 2, 0, CARDS[c.id].name, man + art(c.id));
+      if (!same) el.classList.add('pop');
     });
+    let rel = hand.children[3]; const c0 = G.hand[0], same0 = (old[0] || '').replace(/\d$/, '') === c0.id && old[0];
+    if (!rel) { rel = document.createElement('div'); hand.append(rel); rel.addEventListener('pointerdown', tapCard); }
+    paint(rel, c0, 0, 1, '오른쪽 이동 ▶', `<img src="${Art.portrait(c0.id)}" alt="">` + art(c0.id, 1));
+    if (!same0) rel.classList.add('pop');
+    placeSide();
   }
-  function tapCard(e) { const b = e.target.closest('.tap'); if (!b) return; e.preventDefault(); useCard(+e.currentTarget.dataset.i, +b.dataset.d, e.timeStamp); }
+  function tapCard(e) { const b = e.target.closest('.tap'); if (!b) return; e.preventDefault(); useCard(+e.currentTarget.dataset.i, +b.dataset.d, e.timeStamp, 0, e.currentTarget); }
   let easy = store.get('bk-easy') !== 0, queue = null; // 쉬운 조작: 처음부터 켜져 있다
-  function useCard(i, dir, ts, wait) {
+  function useCard(i, dir, ts, wait, elArg) {
     if (mode !== 'play' || G.over) return; Sound.start();
     if (easy && G.acted && !wait) { queue = [i, dir]; return; } // 너무 빨리 눌렀으면 다음 북에 나간다
     let grade; const t = gt + Math.max(-.05, Math.min(.05, (ts - last) / 1000)) - tune.lag, off = t - Math.round(t / T) * T; grade = wait ? 'good' : judge(Math.abs(off), W);
-    if (!wait && Math.round(t / T) < Math.max(1, kNext - 1)) return; if (easy && grade === 'miss') grade = 'soft'; if (G.show) return showTap(i, dir, grade, off);   // 예비 박에는 치지 않는다
-    const el = hand.children[i];
+    if (!wait && Math.round(t / T) < Math.max(1, kNext - 1)) return; if (easy && grade === 'miss') grade = 'soft'; if (G.show) return showTap(i, dir, grade, off, elArg);   // 예비 박에는 치지 않는다
+    const el = elArg || hand.children[i];
     const id0 = G.hand[i].id, p0 = snap(); if (!G.play(i, dir, grade)) return; cardFx(el, i, id0, grade, p0);
     vis.drum = now(); if (!CARDS[id0].weak) vis.heroId = id0; vis.grade = { s: grade === 'perfect' ? '딱!' : grade === 'good' ? '좋아!' : grade === 'soft' ? '괜찮아' : off < 0 ? '빨라!' : '늦어!', ok: grade !== 'miss' && grade !== 'soft', t: now() };
     handle(); drawHand(); el.classList.remove('pop', 'bad'); void el.offsetWidth; el.classList.add(grade === 'miss' ? 'bad' : 'pop');
@@ -112,12 +128,12 @@
     else if (id === 'shield' || id === 'bow') { Fx.slash(mx, my, c * 1.9, -2.6, 1.2, gold, .3, .3); Fx.slash(mx, my, c * 1.9, .55, 4.3, COL, .3, .3); Fx.trail(p0.cs, c, COL, .2); }
     else if (id === 'flag') { const w = Art.COL[G.weakColor]; Fx.ring(mx, my, c * .4, c * 2.8, w, .45, 10); Fx.sparks(mx, my, 18, w, { v: 380, d: .5, g: 60 }); for (let j = 0; j < 3; j++) Fx.ring(mx, my, 2, c * (1.4 + j * .5), '#fff3dc', .35, 3, 1, j * .06); }
     else if (id === 'cook') { const bx = fieldX(.8), by = ground() - L.u; for (let j = 0; j < 7; j++) Fx.shards(X + rand(-20, 20), Y, 1, ['#ffffff', '#fff3dc'], { a0: -2, a1: -1.2, v: 150, s: 13, g: -60, d: .8 }); Fx.gather(bx, by, L.u * 1.5, 14, '#8ff0a0', .55); Fx.ring(bx, by, L.u * .2, L.u * 1.3, '#8ff0a0', .6, 6, 1, .3); }
-    else if (id === 'runner') [0, 1, 2].forEach(j => { const q = hand.children[j].getBoundingClientRect(); Fx.shards(q.left + q.width / 2, q.top + q.height / 2, 5, ['#fff3dc', '#e9d3a4', '#ffffff'], { v: 260, up: 160, s: 16, f: 70, g: 420, d: 1 }); });
+    else if (id === 'runner') [...hand.children].forEach(el2 => { const q = el2.getBoundingClientRect(); Fx.shards(q.left + q.width / 2, q.top + q.height / 2, 5, ['#fff3dc', '#e9d3a4', '#ffffff'], { v: 260, up: 160, s: 16, f: 70, g: 420, d: 1 }); });
     else if (id === 'wood') { Fx.shards(mx, my, 14, ['#c98a4a', '#e6b878', '#7c4a22'], { v: 300, up: 100, s: 10, sx: c, d: .6 }); Fx.sparks(mx, my + c, 10, '#ffd15c', { v: 360, a0: 3.3, a1: 6.1 }); }
   }
   // ---------- 중간 사건: 북 놀이와 일기토 ----------
-  function showTap(i, dir, grade, off) {
-    const w = G.show; if (!G.play(i, dir, grade)) return; const el = hand.children[i], r = el.getBoundingClientRect(), last = w.got[w.i], ok = last > 0, x = L.b.x + L.bw / 2, y = L.b.y + L.c * 5.4; vis.drum = now(); vis.grade = { s: ok ? grade === 'perfect' ? '딱!' : '좋아!' : '아차!', ok, t: now() };
+  function showTap(i, dir, grade, off, elArg) {
+    const w = G.show; if (!G.play(i, dir, grade)) return; const el = elArg || hand.children[i], r = el.getBoundingClientRect(), last = w.got[w.i], ok = last > 0, x = L.b.x + L.bw / 2, y = L.b.y + L.c * 5.4; vis.drum = now(); vis.grade = { s: ok ? grade === 'perfect' ? '딱!' : '좋아!' : '아차!', ok, t: now() };
     if (ok) { Fx.sparks(r.left + r.width / 2, r.top + r.height * .4, 10, '#ffd15c', { v: 420 }); Fx.ring(x, y, L.c, L.c * (grade === 'perfect' ? 4 : 2.8), grade === 'perfect' ? '#ffd15c' : '#fff3dc', .4, 10); Fx.sparks(x, y, grade === 'perfect' ? 22 : 12, HOT, { v: 620, d: .45, w: 4 }); if (w.k === 'duel') { const X = fieldX(enemyX() - .6), Y = ground() - L.u * 1.1; Fx.slash(X, Y, L.u * 1.5, [-2.3, 2.4, -.4][i], [.9, -.7, 2.6][i], i === 1 ? '#9fe0ff' : '#ffd15c', .3, .4, i === 2 ? 1 : -1); vis.duel = now(); } }
     handle(); el.classList.remove('pop', 'bad'); void el.offsetWidth; el.classList.add(ok ? 'pop' : 'bad');
   }
@@ -432,9 +448,9 @@
     if (G.level === 3 && tip('full', '8배! 이제 줄을 채워 돌격!', -1, 0, 12)) return;
   }
   function guide(near) { // 첫 전투: 지금 눌러야 할 카드를 짚어 준다
-    if (G.show && mode === 'play') { const w = G.show; [...hand.children].forEach((el, i) => { el.classList.toggle('want', w.i >= 0 && (w.k === 'solo' || w.seq[w.i] === i)); el.classList.remove('l', 'r'); }); hand.classList.toggle('pickone', w.k === 'duel'); DROPS.forEach(e => e.classList.remove('want')); return; }
+    if (G.show && mode === 'play') { const w = G.show; [...hand.children].forEach(el => { el.classList.toggle('want', w.i >= 0 && (w.k === 'solo' || w.seq[w.i] === +el.dataset.i)); }); hand.classList.toggle('pickone', w.k === 'duel'); DROPS.forEach(e => e.classList.remove('want')); return; }
     const teach = (run.b === 0 || easy) && mode === 'play' && !G.over && goal, early = run.b === 0 && teach && (G.stat.lines < 1 || G.count < 5), a = teach ? G.advise(goal) : null, hot = !a && now() < tipUntil ? tipSlot : -1;
-    [...hand.children].forEach((el, i) => { const w = !!a && a.slot === i; el.classList.toggle('want', w || hot === i); el.classList.toggle('l', w && a.dir < 0); el.classList.toggle('r', w && a.dir > 0); }); hand.classList.toggle('pickone', early && (!!a || hot >= 0 || !a)); DROPS.forEach(e => e.classList.toggle('want', !!teach && !a));
+    [...hand.children].forEach(el => { const i = +el.dataset.i, w = !!a && a.slot === i && (a.slot !== 0 || Math.sign(a.dir) === +el.dataset.dir); el.classList.toggle('want', w || hot === i); }); hand.classList.toggle('pickone', early && (!!a || hot >= 0 || !a)); DROPS.forEach(e => e.classList.toggle('want', !!teach && !a));
     if (early && now() > hintT - .1) say(a ? (a.slot ? '링이 겹칠 때 돌리기!' : a.dir < 0 ? '링이 겹칠 때 ◀ 톡!' : '링이 겹칠 때 ▶ 톡!') : '자리 좋아! 내리기로 바로 놓기', .25); else if (!early && mode === 'play' && !G.over) coach();
   }
 
