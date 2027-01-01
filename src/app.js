@@ -42,7 +42,8 @@
   const tipOf = c => { const k = CARDS[c.id]; return k.tip; };
 
   // ---------- 상태 ----------
-  const setLang = v => { Lang.en = v; store.set('bk-lang', v ? 'en' : 'ko'); handKey = ''; const d = $('bDrop').lastChild; d.nodeValue = tr('내리기'); document.title = tr('북잡이와 하늘블록'); };
+  const DROPS = [$('bDrop'), $('bDrop2')]; DROPS.forEach(e => e.classList.add('dr'));
+  const setLang = v => { if (Voice.on) Voice.stop(); Lang.en = v; store.set('bk-lang', v ? 'en' : 'ko'); handKey = ''; DROPS.forEach(e => e.lastChild.nodeValue = tr('내리기')); document.title = tr('북잡이와 하늘블록'); };
   let G = null, run = null, mode = 'menu', gt = 0, T = 1, W = 1, kNext = 0, kEnd = 1, kSound = -2, last = 0, L = {}, dpr = 1;
   let titleOn = true, fx = [], vis = {}, freeze = 0, shakeA = 0, hint = '', hintT = 0, goal = null, goalN = -1, endAt = 0, fps = [], err = null;
   const now = () => performance.now() / 1000;
@@ -52,7 +53,7 @@
   function layout() {
     const w = innerWidth, h = innerHeight; dpr = Math.min(2, devicePixelRatio || 1);
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-    const bw = G ? G.W : 6, port = w < h * 1.05; let c, f, b, H, side;
+    const bw = G ? G.W : 6, port = w < h * 1.05; let dw = 0, c, f, b, H, side;
     if (port) {
       const fh = Math.round(cl(h * .27, 140, 280)), hh = Math.round(cl(h * .17, 92, 150)), hintH = 30;
       c = Math.floor(Math.min((h - fh - hh - hintH - 26) / ROWS, (w - 116) / bw)); f = { x: 0, y: 0, w, h: fh };
@@ -60,14 +61,15 @@
       const hw = Math.min(w - 20, 560); H = { x: (w - hw) / 2, y: h - hh - 12, w: hw, h: hh }; side = (w - c * bw) / 2;
     } else {
       c = Math.floor(Math.min((h - 24) / ROWS, w * .36 / bw)); side = cl(w * .085, 64, 110); b = { x: Math.round(side), y: Math.round((h - c * ROWS) / 2) };
-      const rx = Math.round(side * 2 + c * bw), rw = w - rx, hh = Math.round(cl(h * .27, 104, 210)); f = { x: rx, y: 0, w: rw, h: h - hh - 62 };
-      const hw = Math.min(rw - 20, 640); H = { x: rx + (rw - hw) / 2, y: h - hh - 14, w: hw, h: hh };
+      const rx = Math.round(side * 2 + c * bw), rw = w - rx, hh = Math.round(cl(h * .31, 112, 220)); f = { x: rx, y: 0, w: rw, h: h - hh - 62 };
+      dw = Math.round(cl(rw * .15, 58, 110)); const hw = Math.min(rw - 32 - dw, 640); H = { x: rx + (rw - hw - dw - 12) / 2, y: h - hh - 14, w: hw, h: hh };
     }
     L = { w, h, port, c, f, b, H, side, bw: c * bw, hx: port ? w / 2 : f.x + f.w / 2, hy: port ? f.h + 15 : f.h + 24, u: Math.min((f.h - 40) / 4.7, f.w / 10.5) }; sprites = {}; Art.clear();
     Object.assign(hand.style, { left: H.x + 'px', top: H.y + 'px', width: H.w + 'px', height: H.h + 'px' });
-    const bs = Math.min(50, side - 6), place = (el, x, y, hh) => Object.assign(el.style, { left: x + 'px', top: y + 'px', width: bs + 'px', height: hh + 'px' });
-    place($('bPause'), b.x - side / 2 - bs / 2, b.y + c * ROWS - 48, 46);
-    place($('bDrop'), b.x + L.bw + side / 2 - bs / 2, b.y + c * ROWS - 64, 62);
+    // 내리기는 양쪽에 하나씩: 세로 화면은 보드 양옆, 가로 화면은 보드 왼쪽과 카드 오른쪽 끝. 쉬기는 체력 막대 사이
+    const bs = Math.min(84, side - 8), place = (el, x, y, w, hh) => Object.assign(el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: hh + 'px' }), bot = b.y + c * ROWS, dh = port ? 76 : 84;
+    place($('bPause'), f.x + f.w / 2 - 21, f.w < 560 ? 54 : 8, 42, 42); place(DROPS[0], b.x - side / 2 - bs / 2 - 1, bot - dh, bs, dh);
+    if (port) place(DROPS[1], b.x + L.bw + side / 2 - bs / 2 + 1, bot - dh, bs, dh); else place(DROPS[1], H.x + H.w + 12, H.y, dw, H.h);
   }
 
   // ---------- 손패 ----------
@@ -125,8 +127,27 @@
   cv.addEventListener('pointerup', e => { if (touch && !touch.n && Math.hypot(e.clientX - touch.x, e.clientY - touch.y) < 16) useCard(1, 0, touch.ts); touch = null; }); cv.addEventListener('pointercancel', () => touch = null);
   let dropAt = 0;
   function drop() { if (G && G.show) return; if (mode !== 'play' || G.over || gt < .5 * T || now() - dropAt < .18) return; dropAt = now(); const p0 = snap(), gy = (G.ghost().y - G.p.y) * L.c, xs = [...new Set(p0.cs.map(q => q[0]))]; xs.forEach(x => { const ys = p0.cs.filter(q => q[0] === x).map(q => q[1]); Fx.beam(x + L.c / 2, Math.min(...ys), Math.max(...ys) + gy + L.c, L.c * .86, Art.COL[p0.c]); Fx.shards(x + L.c / 2, Math.max(...ys) + gy + L.c, 4, ['#fff3dc', Art.COL[p0.c], '#b9a58c'], { a0: 3.5, a1: 5.9, v: 260, s: 7, d: .45 }); }); vis.kick = now(); G.drop(); handle(); drawHand(); }
-  $('bDrop').addEventListener('pointerdown', e => { e.preventDefault(); drop(); });
+  DROPS.forEach(d => d.addEventListener('pointerdown', e => { e.preventDefault(); Sound.start(); drop(); }));
   $('bPause').addEventListener('click', pause);
+  // ---------- 음성 조작 ----------
+  const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2" width="7" height="12" rx="3.5" fill="#2b1512"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8" stroke="#2b1512" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
+  const micBtn = word => `<button class="alt mic${Voice.on ? ' on' : ''}" id="mic" aria-label="음성 조작" aria-pressed="${Voice.on}">${word ? (Voice.on ? '음성 끄기' : '음성 켜기') : MIC}</button>`, HEARD = { left: '왼쪽', right: '오른쪽', turn: '돌려', drop: '내려', card: '카드', one: '하나', two: '둘', three: '셋', hit: '둥!' };
+  const MICSAY = { on: '듣고 있어! 왼쪽, 오른쪽, 돌려, 내려, 카드라고 말해 봐.', off: '음성 조작을 껐어.', none: '이 화면은 말을 알아듣지 못해. 크롬 브라우저로 열어 줘.', no: '여기서는 마이크를 쓸 수 없어. 크롬 브라우저로 열고 마이크를 허락해 줘.', nomic: '마이크를 찾지 못했어.', net: '말 알아듣기에 연결하지 못했어. 인터넷을 확인해 줘.' };
+  let spoken = [], micOld = null;
+  const micState = k => { const m = ov.querySelector('#snd'), b = $('mic'); if (m) m.textContent = tr(MICSAY[k]); if (b) { const live = k === 'on'; b.classList.toggle('on', live); b.setAttribute('aria-pressed', live); if (!b.querySelector('svg')) b.textContent = tr(live ? '음성 끄기' : '음성 켜기'); } if (k === 'on') { if (micOld === null) { micOld = Sound.music; Sound.music = Math.min(Sound.music, .3); } } else if (micOld !== null) { Sound.music = micOld; micOld = null; } const v = $('vM'); if (v) v.value = Sound.music; if (G && mode === 'pause') retime(); };
+  const micOn = () => on('#mic', () => { Sound.start(); Voice.on ? Voice.stop() : Voice.start(hear, micState); });
+  function hear(k) { // 알아들은 말 하나
+    if (mode === 'play' && !G.over) {
+      if (k === 'pause') return pause(); if (HEARD[k] && !G.show) say(HEARD[k], .7);
+      if (G.show) { const i = { left: 0, one: 0, two: 1, turn: 1, right: 2, three: 2, card: 2, hit: 1 }[k]; if (i !== undefined) spoken = [[i, 0]]; return; }
+      const a = { left: [0, -1], right: [0, 1], turn: [1, 0], card: [2, 0], drop: 'drop' }[k]; if (a && spoken.length < 6) spoken.push(a); return;
+    }
+    if (mode === 'play') return; const p = [...ov.querySelectorAll('button.pick')], i = { one: 0, left: 0, two: 1, three: 2, right: p.length - 1 }[k]; if (p.length && p[i === 1 && p.length === 1 ? 0 : i]) return p[i].click(); if (k === 'go') { const b = ov.querySelector('.go'); if (b) b.click(); }
+  }
+  function speakBeat(ms) { // 말은 늦게 알아들으니, 다음 북에 하나씩 좋은 박자로 친다
+    if (!spoken.length || G.over) return; if (spoken[0] === 'drop') { spoken.shift(); drop(); return; } if (G.acted) return; const q = spoken.shift(); handle(); useCard(q[0], q[1], ms, 1);
+  }
+  const retime = () => { const o = T; setTempo(); gt *= T / o; };
   addEventListener('keydown', e => {
     const k = e.code; if (k === 'Escape' || k === 'KeyP') { mode === 'play' ? pause() : mode === 'pause' && resume(); return; }
     if (mode !== 'play' || e.repeat) return;
@@ -160,7 +181,7 @@
       case 'bomb': Sound.play('arrow'); say('다음 블록은 화약통! 쌓인 곳에 떨어뜨려', 3.5); break;
       case 'boom': { const [X, Y] = cellXY(e.x, e.y); Fx.ring(X, Y, L.c * .4, L.c * 4, '#ffd15c', .5, 16); Fx.ring(X, Y, L.c * .2, L.c * 2.6, '#ffffff', .3, 12); Fx.sparks(X, Y, 40, HOT, { v: 800, d: .6, w: 5 }); Fx.shards(X, Y, 16, ['#3b3440', '#6b5560', '#d8432f'], { v: 420, up: 150, s: 14, d: .9 }); e.cells.forEach(c => Fx.shards(...cellXY(c.x, c.y), 4, Art.COL[c.c], { v: 380, up: 120, s: L.c * .35 })); shakeA = 1.2; vis.kick = now(); Sound.play('hit', 0, 1.1); Sound.play('crack', .03); if (e.d) say(`펑! 화약통이 ${e.d}만큼 날렸다`); break; }
       case 'loot': { const [X, Y] = cellXY(e.x, e.y); Fx.shards(X, Y, 22, ['#ffd15c', '#efb22c', '#fff3dc'], { v: 420, up: 260, s: 11, d: 1 }); Fx.sparks(X, Y, 20, '#ffe9a8', { v: 500 }); Sound.play('heal', .05); Sound.play('up', .1); say({ hp: '상자에 밥이 가득! 체력 +5', guard: '상자에 방패가! 방패 +3', streak: '상자에서 북소리가! 연속 5' }[e.k], 3); break; }
-      case 'spawn': queue = null; vis.py = G.p.y - .9; vis.px = G.p.x; break;
+      case 'spawn': queue = null; spoken = []; vis.py = G.p.y - .9; vis.px = G.p.x; break;
       case 'lock': if (now() - (vis.slam || 0) > .05) Sound.play('lock'); e.cells.forEach(([x, y]) => fx.push({ k: 'pop', x, y, t: now(), d: .18 })); break;
       case 'slam': vis.slam = now(); Sound.play('slam'); break;
       case 'charge': charge(e); break;
@@ -340,7 +361,7 @@
     const ay = b.y + 36 + 62 * z, dm = G.nextAtk === 'big' ? G.dmg * 2 : G.nextAtk === 'hit' ? G.dmg : 1, soon = G.cd <= 3, sw = L.side - 10; if (run.b || G.stat.lines) { g.fillStyle = soon || G.nextAtk === 'big' && G.cd < 7 ? '#a8281a' : 'rgba(0,0,0,.28)'; g.beginPath(); g.roundRect(lx - sw / 2, ay - 14 * z, sw, 96 * z, 10); g.fill(); text('적 공격', lx, ay, 14 * z, CR, 'center', null, L.side - 8); text(G.cd, lx, ay + 25 * z, 30 * z, soon ? '#ffd15c' : CR); text('박자 뒤', lx, ay + 47 * z, 13 * z, CR, 'center', null, L.side - 8); text(ATK[G.nextAtk][0], lx, ay + 64 * z, 13 * z, '#ffd15c', 'center', null, L.side - 8); text('피해 ' + Math.max(0, dm - G.guard), lx, ay + 78 * z - 1, 12.5 * z, CR, 'center', null, L.side - 8); }
     const rx = b.x + L.bw + L.side / 2 + 2, top = b.y + 26 + 52 * z, ghh = Math.max(60, c * ROWS - 26 - 52 * z - 80), m = RULE.steps[2], bw = Math.min(22, L.side - 28), up = cl(1 - (t - vis.up) / .35);
     text('공격', rx, b.y + 10, 15 * z, CR, 'center', null, L.side - 8); text(G.mult + '배', rx, b.y + 12 + 25 * z, Math.min(30 * z, L.side * .5) * (1 + up * .3), G.level ? '#ffd15c' : CR, 'center', '#2b1512'); text('연속 ' + G.streak, rx, b.y + 14 + 46 * z, 14 * z, CR, 'center', null, L.side - 8);
-    const X = rx - bw / 2 - 6, v = cl(G.streak / m); pill(X - 3, top - 3, bw + 6, ghh + 6, '#2b1512'); g.fillStyle = '#6b4a3c'; g.beginPath(); g.roundRect(X, top, bw, ghh, bw / 2); g.fill(); const q = g.createLinearGradient(0, top, 0, top + ghh); q.addColorStop(0, '#ffd15c'); q.addColorStop(1, '#d8432f'); g.fillStyle = q; if (v > 0) { g.beginPath(); g.roundRect(X, top + ghh * (1 - v), bw, ghh * v, [Math.max(0, bw / 2 - ghh * (1 - v)), Math.max(0, bw / 2 - ghh * (1 - v)), bw / 2, bw / 2]); g.fill(); }
+    const X = rx - bw / 2 - (L.side < 72 ? 12 : 6), v = cl(G.streak / m); pill(X - 3, top - 3, bw + 6, ghh + 6, '#2b1512'); g.fillStyle = '#6b4a3c'; g.beginPath(); g.roundRect(X, top, bw, ghh, bw / 2); g.fill(); const q = g.createLinearGradient(0, top, 0, top + ghh); q.addColorStop(0, '#ffd15c'); q.addColorStop(1, '#d8432f'); g.fillStyle = q; if (v > 0) { g.beginPath(); g.roundRect(X, top + ghh * (1 - v), bw, ghh * v, [Math.max(0, bw / 2 - ghh * (1 - v)), Math.max(0, bw / 2 - ghh * (1 - v)), bw / 2, bw / 2]); g.fill(); }
     RULE.steps.forEach((n, i) => { const y = top + ghh * (1 - n / m), yy = i === 2 ? y + 10 : y; if (i < 2) { g.fillStyle = '#2b1512'; g.fillRect(X, y - 1, bw, 2); } text('×' + 2 ** (i + 1), X + bw + 5, yy, 14, G.streak >= n ? '#ffd15c' : CR, 'left'); });
   }
   function drawShow(t, ph, near) { // 북 놀이·일기토: 가운데 큰 북 하나와 맞힐 순서
@@ -373,7 +394,7 @@
       gt += dt; const lag = Sound.lag;
       while (!G.over && kSound * T - gt < .15 + lag) { const d = kSound * T - gt - lag; if (kSound <= 0) Sound.play('rim', d); else Sound.beat(run.b, kSound, d, T, G.level, G.cd <= 4 && G.cd > 1 ? G.cd - 1 : 0); kSound++; }
       while (!G.over && (gt >= kNext * T || gt >= kEnd * T + RULE.lockAt * T)) {
-        if (kEnd < kNext) { if (gt < kEnd * T + RULE.lockAt * T) break; G.beatEnd(); kEnd++; } else { G.beat(); kNext++; if (queue && !G.acted) { const q = queue; queue = null; handle(); useCard(q[0], q[1], ms, 1); } }
+        if (kEnd < kNext) { if (gt < kEnd * T + RULE.lockAt * T) break; G.beatEnd(); kEnd++; } else { G.beat(); kNext++; if (queue && !G.acted) { const q = queue; queue = null; handle(); useCard(q[0], q[1], ms, 1); } speakBeat(ms); }
         handle(); drawHand();
       }
       if (G.over && t > endAt + (G.over === 'win' ? 1.5 : .7)) { mode = 'menu'; Sound.place(null); G.over === 'win' ? won() : lost(); }
@@ -411,14 +432,15 @@
     if (G.level === 3 && tip('full', '8배! 이제 줄을 채워 돌격!', -1, 0, 12)) return;
   }
   function guide(near) { // 첫 전투: 지금 눌러야 할 카드를 짚어 준다
-    if (G.show && mode === 'play') { const w = G.show; [...hand.children].forEach((el, i) => { el.classList.toggle('want', w.i >= 0 && (w.k === 'solo' || w.seq[w.i] === i)); el.classList.remove('l', 'r'); }); hand.classList.toggle('pickone', w.k === 'duel'); $('bDrop').classList.remove('want'); return; }
+    if (G.show && mode === 'play') { const w = G.show; [...hand.children].forEach((el, i) => { el.classList.toggle('want', w.i >= 0 && (w.k === 'solo' || w.seq[w.i] === i)); el.classList.remove('l', 'r'); }); hand.classList.toggle('pickone', w.k === 'duel'); DROPS.forEach(e => e.classList.remove('want')); return; }
     const teach = (run.b === 0 || easy) && mode === 'play' && !G.over && goal, early = run.b === 0 && teach && (G.stat.lines < 1 || G.count < 5), a = teach ? G.advise(goal) : null, hot = !a && now() < tipUntil ? tipSlot : -1;
-    [...hand.children].forEach((el, i) => { const w = !!a && a.slot === i; el.classList.toggle('want', w || hot === i); el.classList.toggle('l', w && a.dir < 0); el.classList.toggle('r', w && a.dir > 0); }); hand.classList.toggle('pickone', early && (!!a || hot >= 0 || !a)); $('bDrop').classList.toggle('want', !!teach && !a);
+    [...hand.children].forEach((el, i) => { const w = !!a && a.slot === i; el.classList.toggle('want', w || hot === i); el.classList.toggle('l', w && a.dir < 0); el.classList.toggle('r', w && a.dir > 0); }); hand.classList.toggle('pickone', early && (!!a || hot >= 0 || !a)); DROPS.forEach(e => e.classList.toggle('want', !!teach && !a));
     if (early && now() > hintT - .1) say(a ? (a.slot ? '링이 겹칠 때 돌리기!' : a.dir < 0 ? '링이 겹칠 때 ◀ 톡!' : '링이 겹칠 때 ▶ 톡!') : '자리 좋아! 내리기로 바로 놓기', .25); else if (!early && mode === 'play' && !G.over) coach();
   }
 
   // ---------- 전투 시작과 끝 ----------
-  function setTempo() { T = 60 / (G.bpm * tune.speed); W = easy ? .29 * T : Math.min(G.cfg.win * (1 + .12 * Math.min(3, run.tries)) * tune.win * T, .29 * T); }
+  function setTempo() { T = 60 / (G.bpm * tune.speed * (Voice.on ? .8 : 1)); // 음성으로 할 때는 북이 느려진다
+     W = easy ? .29 * T : Math.min(G.cfg.win * (1 + .12 * Math.min(3, run.tries)) * tune.win * T, .29 * T); }
   function begin(b, hard) {
     run.b = b; run.hard = hard; run.seed = (Math.random() * 1e9) | 0; store.set('bk-run', run);
     titleOn = false; G = new Game({ b, deck: run.deck, hp: run.hp, seed: run.seed, hard, tries: run.tries, falls: run.falls, easy, relics: run.relics || (run.relics = []), left: run.left }); G.b = b; bgK = pageK = ''; setTempo();
@@ -442,21 +464,21 @@
   const KEYS = matchMedia('(pointer:fine)').matches ? '키보드: ← → 밀기, ↑ 돌리기, 스페이스 도움, ↓ 내리기' : '';
   function title() {
     const saved = store.get('bk-run'), can = saved && saved.b > 0 && saved.b < BATTLES.length; mode = 'menu'; titleOn = true; G = null; Sound.place(null); pageK = ''; hand.innerHTML = ''; handKey = '';
-    open(`<h1>북잡이와 하늘블록</h1>${how()}<div class="row"><button class="go">북 치러 가기</button>${can ? `<button class="alt" id="cont">${saved.b + 1}전투부터 잇기</button>` : ''}<i class="br"></i><button class="alt" id="hp">도움말</button><button class="alt" id="st">소리</button><button class="alt" id="ez">조작: ${easy ? '쉬움' : '보통'}</button><button class="alt lang" id="lg" lang="${Lang.en ? 'ko' : 'en'}">${Lang.en ? '\ud55c\uad6d\uc5b4' : 'English'}</button></div><p class="sub" id="snd" role="status"></p>${KEYS ? `<p class="sub">${KEYS}</p>` : ''}`, 'title');
-    on('.go', fresh); on('#cont', () => { run = saved; begin(run.b, run.hard); }); on('#hp', () => help(title)); on('#st', (i, el) => soundTest(el)); ezBtn(); on('#lg', () => { setLang(!Lang.en); title(); });
+    open(`<h1>북잡이와 하늘블록</h1>${how()}<div class="row"><button class="go">북 치러 가기</button>${micBtn()}${can ? `<button class="alt" id="cont">${saved.b + 1}전투부터 잇기</button>` : ''}<i class="br"></i><button class="alt" id="hp">도움말</button><button class="alt" id="st">소리</button><button class="alt" id="ez">조작: ${easy ? '쉬움' : '보통'}</button><button class="alt lang" id="lg" lang="${Lang.en ? 'ko' : 'en'}">${Lang.en ? '\ud55c\uad6d\uc5b4' : 'English'}</button></div><p class="sub" id="snd" role="status"></p>${KEYS ? `<p class="sub">${KEYS}</p>` : ''}`, 'title');
+    on('.go', fresh); on('#cont', () => { run = saved; begin(run.b, run.hard); }); on('#hp', () => help(title)); on('#st', (i, el) => soundTest(el)); micOn(); ezBtn(); on('#lg', () => { setLang(!Lang.en); title(); });
   }
   const ezBtn = () => on('#ez', (i, el) => { easy = !easy; store.set('bk-easy', easy ? 1 : 0); if (G) G.easy = easy; el.textContent = tr('조작: ' + (easy ? '쉬움' : '보통')); });
   function help(back, tab = 0) { // 그림 도움말: 치는 법, 카드, 적 공격
     const item = (pic, n, d, c = '') => `<div class="it ${c}">${pic}<b>${n}</b><span>${d}</span></div>`, im = (id, o) => `<img src="${Art.portrait(id, o)}" alt="">`, T3 = ['치는 법', '카드', '적 공격'];
-    const body = [() => how() + `<div class="tips"><p><b>내리기</b>자리가 맞으면 바로 놓기. 박자와 상관없어.</p><p><b>보드에 손가락으로</b>좌우로 쓸면 밀기, 톡 치면 돌리기, 아래로 쓸면 내리기.</p><p><b>약점 색</b>적 이름 옆 무늬와 같은 칸은 2배로 아파.</p><p><b>쉬운 조작</b>노란 테두리 카드를 누르면 돼. 박자를 놓쳐도 벌이 없어.</p></div>`,
+    const body = [() => how() + `<div class="tips"><p><b>내리기</b>자리가 맞으면 바로 놓기. 박자와 상관없어.</p><p><b>보드에 손가락으로</b>좌우로 쓸면 밀기, 톡 치면 돌리기, 아래로 쓸면 내리기.</p><p><b>약점 색</b>적 이름 옆 무늬와 같은 칸은 2배로 아파.</p><p><b>쉬운 조작</b>노란 테두리 카드를 누르면 돼. 박자를 놓쳐도 벌이 없어.</p><p><b>음성 조작</b>마이크를 켜고 왼쪽, 오른쪽, 돌려, 내려, 카드라고 말해.</p></div>`,
       () => `<div class="grid">${Object.keys(CARDS).map(id => item(`<i>${im(id)}${art(id)}</i>`, CARDS[id].name, CARDS[id].tip, CARDS[id].weak ? '' : 'strong')).join('')}</div><p>붉은 장수 카드는 세지만, 쓰면 연속이 사라져.</p>`,
       () => `<div class="grid four">${[['e0', '때리기', '방패병으로 막기'], ['e4', '던지기', '방패 1개가 블록 1개를 막아'], ['e5', '방해 줄', '빈칸 하나를 메우면 사라져'], ['e7', '불화살', '탄 색은 깃발병으로 다시'], ['e8', '기둥', '옆 칸부터 채우기'], ['e3', '물살', '화살표 쪽으로 밀려'], ['e9', '큰 방패', '약한 카드 5번 이어 깨기'], ['cook', '위험할 때', '취사병으로 체력 채우기']].map(a => item(`<i>${im(a[0], a[0][0] === 'e' ? { flip: 1 } : {})}</i>`, a[1], a[2])).join('')}</div>`][tab]();
     open(`<div class="tabs">${T3.map((n, i) => `<button class="tab${i === tab ? ' on' : ''}">${n}</button>`).join('')}</div>${body}<button class="go">알겠어</button>`, 'help'); on('.tab', i => { Sound.play('tap'); help(back, i); }); on('.go', back);
   }
   function pause() { if (mode !== 'play') return; mode = 'pause'; pauseMenu(); }
   function pauseMenu() {
-    open(`<h2>잠깐 쉬기</h2><div class="row"><button class="go">이어 하기</button><button class="alt" id="hp">도움말</button></div><div class="set"><label for="vM">음악</label><input id="vM" type="range" min="0" max="1" step=".05" value="${Sound.music}"><label for="vF">효과음</label><input id="vF" type="range" min="0" max="1" step=".05" value="${Sound.fx}"></div><div class="row"><button class="alt" id="ez">조작: ${easy ? '쉬움' : '보통'}</button><button class="alt" id="tp">짧은 팁 ${tipsOn ? '끄기' : '켜기'}</button><button class="alt" id="st">소리 확인</button><button class="alt" id="home">처음으로</button><button class="alt lang" id="lg" lang="${Lang.en ? 'ko' : 'en'}">${Lang.en ? '\ud55c\uad6d\uc5b4' : 'English'}</button></div><p class="sub" id="snd" role="status"></p>`);
-    ezBtn(); on('#lg', () => { setLang(!Lang.en); drawHand(); pauseMenu(); }); on('.go', resume); on('#hp', () => help(pauseMenu)); on('#st', (i, el) => soundTest(el)); on('#tp', (i, el) => { tipsOn = !tipsOn; store.set('bk-tips', tipsOn ? 1 : 0); el.textContent = tr('짧은 팁 ' + (tipsOn ? '끄기' : '켜기')); }); on('#home', title);
+    open(`<h2>잠깐 쉬기</h2><div class="row"><button class="go">이어 하기</button><button class="alt" id="hp">도움말</button></div><div class="set"><label for="vM">음악</label><input id="vM" type="range" min="0" max="1" step=".05" value="${Sound.music}"><label for="vF">효과음</label><input id="vF" type="range" min="0" max="1" step=".05" value="${Sound.fx}"></div><div class="row"><button class="alt" id="ez">조작: ${easy ? '쉬움' : '보통'}</button><button class="alt" id="tp">짧은 팁 ${tipsOn ? '끄기' : '켜기'}</button><button class="alt" id="st">소리 확인</button>${micBtn(1)}<button class="alt" id="home">처음으로</button><button class="alt lang" id="lg" lang="${Lang.en ? 'ko' : 'en'}">${Lang.en ? '\ud55c\uad6d\uc5b4' : 'English'}</button></div><p class="sub" id="snd" role="status"></p>`);
+    ezBtn(); micOn(); on('#lg', () => { setLang(!Lang.en); drawHand(); pauseMenu(); }); on('.go', resume); on('#hp', () => help(pauseMenu)); on('#st', (i, el) => soundTest(el)); on('#tp', (i, el) => { tipsOn = !tipsOn; store.set('bk-tips', tipsOn ? 1 : 0); el.textContent = tr('짧은 팁 ' + (tipsOn ? '끄기' : '켜기')); }); on('#home', title);
     $('vM').oninput = e => { Sound.music = +e.target.value; store.set('bk-vol', [Sound.music, Sound.fx]); }; $('vF').oninput = e => { Sound.fx = +e.target.value; store.set('bk-vol', [Sound.music, Sound.fx]); }; $('vF').onchange = () => Sound.play('good', 0, 4); $('vM').onchange = () => Sound.play('rim');
   }
   function resume() { close(); gt = (kNext - 2.6) * T; kSound = kNext - 2; mode = 'play'; say('다시 박자를 들어 봐', 1.5); }

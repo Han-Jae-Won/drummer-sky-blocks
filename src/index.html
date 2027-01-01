@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>북잡이와 하늘블록</title>
-<meta name="claude:search" content="북잡이와 하늘블록: 박자에 맞춰 카드를 내어 떨어지는 블록을 밀고 돌리고, 가로줄을 채우면 병사가 돌격하는 카드 리듬 블록 퍼즐 게임. 초원, 강가, 성벽의 10전투를 약 30분 동안 플레이하며 만화풍 병사와 장수가 움직인다. 한국어와 영어로 할 수 있다. Korean and English rhythm card falling-block puzzle battle game.">
+<meta name="claude:search" content="북잡이와 하늘블록: 박자에 맞춰 카드를 내어 떨어지는 블록을 밀고 돌리고, 가로줄을 채우면 병사가 돌격하는 카드 리듬 블록 퍼즐 게임. 초원, 강가, 성벽의 10전투를 약 30분 동안 플레이하며 만화풍 병사와 장수가 움직인다. 한국어와 영어로 할 수 있고 손가락, 키보드, 음성으로 조작한다. Korean and English rhythm card falling-block puzzle battle game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Yeon+Sung&family=Noto+Sans+KR:wght@500;700&display=swap">
 <style>
@@ -31,6 +31,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .card.pop{animation:pop .26s cubic-bezier(.2,.8,.3,1)}.card.bad{animation:bad .2s}
 @keyframes pop{0%{transform:translateY(-26px) scale(1.14) rotate(-3deg)}45%{transform:translateY(5px) scale(.96,1.03)}100%{transform:none}}@keyframes bad{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .btn{position:fixed;border-radius:10px;box-shadow:0 3px 0 #2b1512;font-size:13px;line-height:1.1;display:grid;place-content:center;justify-items:center}.btn svg{width:22px;height:22px}
+#bPause{border-radius:50%;padding:0}.btn.dr{font-size:15px;font-family:Jua,"Noto Sans KR",sans-serif;border-radius:14px}.btn.dr svg{width:30px;height:30px}.btn.dr:active{transform:translateY(3px);background:#ffd15c}.mic svg{width:24px;height:24px;display:block}.mic.on{background:#ffd15c}#ov .mic{padding:10px 14px}
 #ov{inset:0;display:none;background:linear-gradient(var(--bg,#5a1f2b),var(--bg2,#33101a));padding:12px;place-content:center;gap:12px;text-align:center}
 #ov:not(.title):not(.help){background:linear-gradient(color-mix(in srgb,var(--bg) 82%,transparent),color-mix(in srgb,var(--bg) 96%,#000) 22%,var(--bg2) 88%)}
 #ov.on{display:grid;grid-template-columns:minmax(0,780px)}#ov>*{justify-self:center}
@@ -60,7 +61,7 @@ h1{font-size:clamp(42px,11vmin,84px);line-height:1;margin:0}h2{font-size:clamp(3
 @media(max-width:480px){.br{display:block;flex-basis:100%;height:0}#ov.title .row{gap:8px 7px}#ov.title .go{padding:10px 18px;font-size:22px;white-space:nowrap}#ov.title .alt{padding:6px 10px;white-space:nowrap}.en #ov .grid b{font-size:15px}.en #ov .grid{font-size:13px;line-height:1.1}}
 @media(max-width:480px) and (max-height:680px){#ov.title{gap:7px;padding-top:8px;grid-template-rows:calc(36vh - 12px) auto auto auto auto}#ov.title .how svg{max-height:9vh}#ov.title .how{gap:5px}}
 @media(min-aspect-ratio:1/1){.how{grid-template-columns:repeat(3,minmax(0,1fr))}.how div{grid-template-columns:1fr;padding:6px;text-align:center;justify-items:center;gap:3px}.how svg{width:auto;max-width:100%;height:20vh;max-height:none}#ov.title{grid-template-rows:calc(46vh - 8px) auto auto auto;gap:9px}#ov.on.title h1{justify-self:start;margin-top:5vh}.grid{grid-template-columns:repeat(6,minmax(0,1fr))}.grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}.it i img{height:min(15vh,110px)}.tips{grid-template-columns:repeat(3,1fr)}}
-@media(min-width:900px) and (min-height:600px){.card .top{font-size:22px;padding:6px 0}.card .tip{font-size:16px;padding-bottom:8px}.card svg{max-width:78px}.pick{font-size:17px}.pick i img{height:130px}}
+@media(min-width:900px) and (min-height:600px){.btn.dr{font-size:19px}.btn.dr svg{width:40px;height:40px}.card .top{font-size:22px;padding:6px 0}.card .tip{font-size:16px;padding-bottom:8px}.card svg{max-width:78px}.pick{font-size:17px}.pick i img{height:130px}}
 @media(max-height:460px){#ov{gap:6px;padding:8px}#ov.title{gap:5px}.how div{font-size:13px;line-height:1.15}.how b{font-size:16px}.how svg{height:17vh}.go{padding:8px 26px;min-height:44px;font-size:20px}.alt{padding:6px 16px;min-height:44px}.pick i img{height:60px}.foe img{height:18vh}.tab{min-height:38px}.tips{font-size:13px;line-height:1.2}.tips b{font-size:15px}}
 @media(prefers-reduced-motion:no-preference){
 .a-ring{transform-origin:60px 38px;animation:ring 1s linear infinite}@keyframes ring{0%{transform:scale(2.3);opacity:.3}88%,100%{transform:scale(1);opacity:1}}
@@ -77,6 +78,7 @@ h1{font-size:clamp(42px,11vmin,84px);line-height:1;margin:0}h2{font-size:clamp(3
 <div id="hand"></div>
 <button class="btn" id="bPause" aria-label="잠깐 멈추기"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="#2b1512"/></svg></button>
 <button class="btn" id="bDrop" aria-label="바로 내려놓기"><svg viewBox="0 0 24 24"><path d="M10 3h4v9h5l-7 7-7-7h5zM4 20h16v2H4z" fill="#2b1512"/></svg>내리기</button>
+<button class="btn" id="bDrop2" aria-label="바로 내려놓기"><svg viewBox="0 0 24 24"><path d="M10 3h4v9h5l-7 7-7-7h5zM4 20h16v2H4z" fill="#2b1512"/></svg>내리기</button>
 <div id="ov"></div>
-<script src="lang.js"></script><script src="core.js"></script><script src="art.js"></script><script src="fx.js"></script><script src="snd/map.js"></script><script src="sound.js"></script><script src="app.js"></script>
+<script src="lang.js"></script><script src="voice.js"></script><script src="core.js"></script><script src="art.js"></script><script src="fx.js"></script><script src="snd/map.js"></script><script src="sound.js"></script><script src="app.js"></script>
 </body></html>

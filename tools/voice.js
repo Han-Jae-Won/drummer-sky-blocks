@@ -1,0 +1,9 @@
+// 가짜 말 알아듣기로 음성 길 전체를 시험
+const{chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:360,height:640}});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.addInitScript(()=>{localStorage.setItem('bk-lang','"ko"');window.SpeechRecognition=class{start(){window.__r=this;setTimeout(()=>this.onstart(),10)}abort(){}};window.__dev=o=>window.__game=o;window.__say=(t,i=0)=>__r.onresult({resultIndex:i,results:Object.assign({length:i+1},{[i]:[{transcript:t}]})})});
+await p.goto('file://'+require("path").resolve(__dirname,"..")+'/src/index.html');console.log(await p.evaluate(()=>[Voice.parse('왼쪽 왼쪽 돌려 내려'),Voice.parse('오른쪽으로 카드'),Voice.parse('turn left and drop')]));
+await p.click('#mic');await p.waitForTimeout(100);console.log(await p.textContent('#snd'));await p.screenshot({path:''+require("path").resolve(__dirname,"..")+'/shots/v0.png'});
+await p.evaluate(()=>__say('시작'));await p.waitForFunction(()=>__game.mode==='play'&&__game.gt>.3);const s=()=>p.evaluate(()=>({x:__game.G.p.x,r:__game.G.p.r,n:__game.G.count,T:__game.T,streak:__game.G.streak}));
+console.log(await s());await p.evaluate(()=>{__say('오른',1);__say('오른쪽',1);__say('오른쪽 돌려',1)});await p.waitForTimeout(3200);console.log(await s());await p.screenshot({path:''+require("path").resolve(__dirname,"..")+'/shots/v1.png'});
+await p.evaluate(()=>__say('내려',2));await p.waitForTimeout(1500);console.log(await s());await p.evaluate(()=>__say('멈춰',3));console.log(await p.evaluate(()=>__game.mode));await p.screenshot({path:''+require("path").resolve(__dirname,"..")+'/shots/v2.png'});await p.evaluate(()=>__say('계속',4));console.log(await p.evaluate(()=>__game.mode));
+await p.evaluate(()=>{__r.onerror({error:'not-allowed'})});await p.evaluate(()=>__game.mode);await b.close()})()
