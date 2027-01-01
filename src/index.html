@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>북잡이와 하늘블록</title>
-<meta name="claude:search" content="북잡이와 하늘블록: 박자에 맞춰 카드를 내어 떨어지는 블록을 밀고 돌리고, 가로줄을 채우면 병사가 돌격하는 카드 리듬 블록 퍼즐 게임. 초원, 강가, 성벽의 10전투를 약 30분 동안 플레이하며 만화풍 병사와 장수가 움직인다. Korean rhythm card falling-block puzzle battle game.">
+<meta name="claude:search" content="북잡이와 하늘블록: 박자에 맞춰 카드를 내어 떨어지는 블록을 밀고 돌리고, 가로줄을 채우면 병사가 돌격하는 카드 리듬 블록 퍼즐 게임. 초원, 강가, 성벽의 10전투를 약 30분 동안 플레이하며 만화풍 병사와 장수가 움직인다. 한국어와 영어로 할 수 있다. Korean and English rhythm card falling-block puzzle battle game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Yeon+Sung&family=Noto+Sans+KR:wght@500;700&display=swap">
 <style>
@@ -24,7 +24,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .card .tap{position:absolute;inset:0;width:100%;height:100%}.card .tap.l{width:50%;right:auto}.card .tap.r{width:50%;left:50%}.card .tap:active{background:#2b151233}
 .strong,.card.strong{background:#8c2219;color:#fff3dc}.card.strong .top{background:#4f100d}.strong .sub{color:#ffd15c}
 .hot .card{box-shadow:0 4px 0 #2b1512,0 0 0 4px #ff8a3d}
-.card.want{outline:5px solid #ffd15c;outline-offset:1px;z-index:1}.card.want{animation:want .7s ease-in-out infinite alternate}@keyframes want{to{outline-color:#ff8a3d;outline-offset:3px}}.card.want.pop{animation:pop .26s}.card.want.l .tap.l,.card.want.r .tap.r{background:linear-gradient(#ffd15c00 27%,#ffd15c8c 27%)}.pick.relic i{height:84px;display:flex;align-items:center;justify-content:center}.pick.relic i svg{width:76px;height:76px;max-width:none}
+.card.star{border-color:#d99a1c;background:linear-gradient(#fff3dc 40%,#ffdf8f)}.card.star .top{box-shadow:inset 0 -3px 0 #ffd15c}.card.want{outline:5px solid #ffd15c;outline-offset:1px;z-index:1}.card.want{animation:want .7s ease-in-out infinite alternate}@keyframes want{to{outline-color:#ff8a3d;outline-offset:3px}}.card.want.pop{animation:pop .26s}.card.want.l .tap.l,.card.want.r .tap.r{background:linear-gradient(#ffd15c00 27%,#ffc93c 27%);mix-blend-mode:multiply}.pick.relic i{height:84px;display:flex;align-items:center;justify-content:center}.pick.relic i svg{width:76px;height:76px;max-width:none}
 .pickone.hot .card:not(.want){box-shadow:0 4px 0 #2b1512,0 0 0 2px #ff8a3d99}.btn.want{outline:5px solid #ffd15c;background:#ffd15c}
 #hand.lv2 .card,#hand.lv3 .card{border-color:#efb22c}#hand.lv3 .card{animation-name:none;box-shadow:0 4px 0 #2b1512,0 0 18px 3px #ffb04a}#hand.lv3.hot .card{box-shadow:0 4px 0 #2b1512,0 0 0 4px #ff8a3d,0 0 22px 6px #ffd15c}#hand.lv3 .card.pop{animation-name:pop}#hand.lv3 .card.bad{animation-name:bad}
 .card .top em{font-style:normal;position:absolute;right:5px;top:3px;font-size:13px;opacity:.92}
@@ -32,7 +32,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 @keyframes pop{0%{transform:translateY(-26px) scale(1.14) rotate(-3deg)}45%{transform:translateY(5px) scale(.96,1.03)}100%{transform:none}}@keyframes bad{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .btn{position:fixed;border-radius:10px;box-shadow:0 3px 0 #2b1512;font-size:13px;line-height:1.1;display:grid;place-content:center;justify-items:center}.btn svg{width:22px;height:22px}
 #ov{inset:0;display:none;background:linear-gradient(var(--bg,#5a1f2b),var(--bg2,#33101a));padding:12px;place-content:center;gap:12px;text-align:center}
-#ov:not(.title):not(.help){background:linear-gradient(color-mix(in srgb,var(--bg) 74%,transparent),var(--bg2) 88%)}
+#ov:not(.title):not(.help){background:linear-gradient(color-mix(in srgb,var(--bg) 82%,transparent),color-mix(in srgb,var(--bg) 96%,#000) 22%,var(--bg2) 88%)}
 #ov.on{display:grid;grid-template-columns:minmax(0,780px)}#ov>*{justify-self:center}
 body:has(#ov.on) .btn,body:has(#ov.on) #hand{visibility:hidden}
 #ov.help p{font-size:14px;line-height:1.25}#ov.help .go{min-height:46px;padding:9px 26px;font-size:20px}

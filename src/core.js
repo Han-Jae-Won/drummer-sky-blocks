@@ -46,16 +46,16 @@
 
   // every: 적 공격 사이 박자(여러 개면 차례로) · atk: 공격 방식 · tire: 이 박자가 지나면 적이 지친다
   const BATTLES = [
-    { zone: 0, name: '들도적',      place: '초원 아침', bpm: 60, win: .28, W: 6, hp: 300, every: [16], dmg: 2, bag: 'OIJLTVDI', kind: 0.9, add: '큰북', intro: 1, tire: 1.5, save: 3 },
-    { zone: 0, name: '산길 두목',   place: '초원 한낮', bpm: 66, win: .27, W: 7, hp: 560, every: [14], dmg: 2, bag: 'OIJLTVDI', kind: 0.85, add: '작은북', size: 2.9, tire: 2, save: 3 },
-    { zone: 0, name: '수비대장',    place: '초원 노을', bpm: 72, win: .26, W: 7, hp: 850, every: [13], dmg: 3, bag: 'OIJLTVD', kind: 0.85, add: '꽹과리', size: 3.2, save: 3 },
-    { zone: 1, name: '뱃사공 장수', place: '강가 안개', bpm: 76, win: .25, W: 7, hp: 1000, every: [13], dmg: 3, bag: 'OIJLTVD', kind: 0.8, add: '장구', size: 2.8, flow: 4, news: '물살이 블록을 옆으로 밀어', save: 2 },
-    { zone: 1, name: '물길 쌍둥이', place: '강가 비',   bpm: 80, win: .25, W: 8, hp: 1200, every: [10], dmg: 2, bag: 'OIJLTVD', kind: 0.8, add: '징', size: 2.7, atk: ['toss', 'hit'], news: '적이 방해 블록을 던져', save: 2 },
-    { zone: 1, name: '다리 지킴이', place: '강가 밤',   bpm: 84, win: .25, W: 7, hp: 1180, every: [18], dmg: 3, bag: 'OIJLTVDSZ', kind: 0.9, add: '피리', size: 3.3, flow: 6, atk: ['hit', 'row'], news: '아래에서 방해 줄이 솟아', save: 3 },
-    { zone: 2, name: '성문 돌격대', place: '성벽 새벽', bpm: 90, win: .25, W: 6, hp: 1550, every: [8], dmg: 2, bag: 'OIJLTVDSZ', kind: 0.85, add: '나발', size: 2.7, news: '좁은 보드, 잦은 공격', save: 2 },
-    { zone: 2, name: '불화살 부대', place: '성벽 한낮', bpm: 96, win: .25, W: 6, hp: 1430, every: [11], dmg: 3, bag: 'OIJLTVDSZ', kind: 0.85, add: '거문고', size: 2.9, atk: ['fire', 'hit'], news: '불화살이 블록 색을 태워', save: 2 },
-    { zone: 2, name: '쌍창 장수',   place: '성벽 노을', bpm: 102, win: .25, W: 5, hp: 1480, every: [12, 4, 8], dmg: 2, bag: 'OIJLTVDV', kind: 0.9, add: '태평소', size: 3.3, atk: ['hit', 'hit', 'pillar'], news: '엇박 공격과 기둥 블록', save: 3 },
-    { zone: 2, name: '최강 장수',   place: '성벽 꼭대기', bpm: 90, rise: [90, 99, 108], win: .26, W: 7, hp: 2150, every: [12, 8], dmg: 3, bag: 'OIJLTVDSZ', kind: 0.85, add: '모든 악기', size: 4.1, atk: ['hit', 'toss', 'hit', 'row'], armor: 1, news: '약한 카드 5연속으로 방패를 깨!', save: 3 }
+    { zone: 0, name: '들도적',      place: '초원 아침', bpm: 60, win: .28, W: 6, hp: 340, every: [16], dmg: 2, bag: 'OIJLTVDI', kind: 0.9, add: '큰북', intro: 1, tire: 1.5, save: 3 },
+    { zone: 0, name: '산길 두목',   place: '초원 한낮', bpm: 66, win: .27, W: 7, hp: 740, every: [14], dmg: 2, bag: 'OIJLTVDI', kind: 0.85, add: '작은북', size: 2.9, tire: 2, save: 3 },
+    { zone: 0, name: '수비대장',    place: '초원 노을', bpm: 72, win: .26, W: 7, hp: 1180, every: [13], dmg: 3, bag: 'OIJLTVD', kind: 0.85, add: '꽹과리', size: 3.2, save: 3 },
+    { zone: 1, name: '뱃사공 장수', place: '강가 안개', bpm: 76, win: .25, W: 7, hp: 1380, every: [13], dmg: 3, bag: 'OIJLTVD', kind: 0.8, add: '장구', size: 2.8, flow: 4, news: '물살이 블록을 옆으로 밀어', save: 2 },
+    { zone: 1, name: '물길 쌍둥이', place: '강가 비',   bpm: 80, win: .25, W: 8, hp: 1700, every: [10], dmg: 2, bag: 'OIJLTVD', kind: 0.8, add: '징', size: 2.7, atk: ['toss', 'hit'], news: '적이 방해 블록을 던져', save: 2 },
+    { zone: 1, name: '다리 지킴이', place: '강가 밤',   bpm: 84, win: .25, W: 7, hp: 1700, every: [18], dmg: 3, bag: 'OIJLTVDSZ', kind: 0.9, add: '피리', size: 3.3, flow: 6, atk: ['hit', 'row'], news: '아래에서 방해 줄이 솟아', save: 3 },
+    { zone: 2, name: '성문 돌격대', place: '성벽 새벽', bpm: 90, win: .25, W: 6, hp: 2180, every: [8], dmg: 2, bag: 'OIJLTVDSZ', kind: 0.85, add: '나발', size: 2.7, news: '좁은 보드, 잦은 공격', save: 2 },
+    { zone: 2, name: '불화살 부대', place: '성벽 한낮', bpm: 96, win: .25, W: 6, hp: 2050, every: [11], dmg: 3, bag: 'OIJLTVDSZ', kind: 0.85, add: '거문고', size: 2.9, atk: ['fire', 'hit', 'fire', 'big'], news: '불화살이 블록 색을 태워', save: 2 },
+    { zone: 2, name: '쌍창 장수',   place: '성벽 노을', bpm: 102, win: .25, W: 5, hp: 2450, every: [12, 4, 8], dmg: 2, bag: 'OIJLTVDV', kind: 0.9, add: '태평소', size: 3.3, atk: ['hit', 'hit', 'pillar'], news: '엇박 공격과 기둥 블록', save: 3 },
+    { zone: 2, name: '최강 장수',   place: '성벽 꼭대기', bpm: 90, rise: [90, 99, 108], win: .26, W: 7, hp: 3100, every: [12, 8], dmg: 3, bag: 'OIJLTVDSZ', kind: 0.85, add: '모든 악기', size: 4.1, atk: ['hit', 'toss', 'big', 'row'], armor: 1, news: '약한 카드 5연속으로 방패를 깨!', save: 3 }
   ];
 
   const SHAPES = {
@@ -173,7 +173,7 @@
     }
     strike() {
       const kind = this.nextAtk; this.turnNo++; this.cd = this.wait(this.turnNo);
-      let full = kind === 'hit' ? this.dmg : 1; const block = Math.min(this.guard, full), d = full - block;
+      let full = kind === 'big' ? this.dmg * 2 : kind === 'hit' ? this.dmg : 1; const block = Math.min(this.guard, full), d = full - block;
       this.guard -= block; this.hp = Math.max(0, this.hp - d); if (d && this.has('mail')) this.guard++; this.emit('struck', { d, block, kind }); if (!this.hp) return this.lose('hp');
       if (kind === 'toss') { const n = Math.max(0, 2 - Math.min(2, this.guard)); this.guard = Math.max(0, this.guard - 2); this.toss(n, 1); }
       if (kind === 'pillar') this.toss(1, 2);
@@ -263,7 +263,7 @@
     charge(rows, mult, hero) {
       rows = rows.slice().sort((a, b) => a - b); let base = 0; const cells = [];
       rows.forEach(y => this.grid[y].forEach((c, x) => { if (c) { cells.push({ x, y, c }); base += c === JUNK ? (this.has('hammer') ? 2 : .5) : c === this.weakColor ? (this.has('spy') ? 3 : 2) : 1; } }));
-      const d = this.armor ? 0 : Math.ceil(base * mult * (1 + .5 * (rows.length - 1)) * (1 + this.tired));
+      const d = this.armor ? 0 : Math.ceil(base * mult * (mult > 7 ? 1.6 : 1) * (1 + .5 * (rows.length - 1)) * (1 + this.tired));
       rows.forEach(y => { this.grid.splice(y, 1); this.grid.unshift(Array(this.W).fill(0)); });
       if (hero) while (!this.fits(this.p) && this.p.y > -3) this.p = this.at({ y: this.p.y - 1 });
       this.stat.lines += rows.length; this.stat.maxHit = Math.max(this.stat.maxHit, d);
