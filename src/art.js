@@ -72,6 +72,31 @@
   function foot(c, lg, k) { const q = GAIT[k]; c -= Math.floor(c); const A = q.amp * lg; if (c < q.duty) return [A * (1 - 2 * c / q.duty), 0, 1]; const m = (c - q.duty) / (1 - q.duty); return [-A * Math.cos(m * Math.PI), -Math.sin(m * Math.PI) * lg * q.lift, 0]; }
   // ---------- 인물 ----------
   // L: 생김새, p: {run, lean, a 가까운 팔, b 먼 팔, w 무기 각도, br 숨, blink, face, look, t, st, bounce}
+  const SCALE = {}; // 비늘 갑옷 무늬는 몸집마다 한 번만 만든다
+  function scales(tw, th) { const k = tw + '_' + th; if (SCALE[k]) return SCALE[k]; const d = new Path2D(), s = .1; for (let y = 0, i = 0; y < th; y += s * .8, i++) for (let x = -tw * .6 + (i % 2) * s / 2; x < tw * .6; x += s) { d.moveTo(x + s / 2, y); d.arc(x, y, s / 2, 0, 3.14); } return SCALE[k] = d; }
+  // 머리도 표정, 눈 깜빡임, 눈길마다 한 번만 그린다
+  const heads = new Map(); let ids = 0;
+  function headPic(L, p, hd) {
+    const q = g.getTransform(), z = Math.ceil(Math.hypot(q.a, q.b) * hd / 4) * 4, lk = Math.round((p.look || 0) * 5) / 5, k = [L.id || (L.id = ++ids), L.hc, p.face, p.blink ? 1 : 0, lk, z].join(), have = heads.get(k); if (have) return have; if (heads.size > 160) heads.clear();
+    const old = g, cv = document.createElement('canvas'); cv.width = cv.height = Math.max(2, Math.ceil(5.2 * z)); g = cv.getContext('2d'); g.scale(cv.width / 5.2, cv.width / 5.2); g.translate(2.6, 2.6); g.lineJoin = g.lineCap = 'round'; head(L, Object.assign({}, p, { look: lk })); g = old; heads.set(k, cv); return cv;
+  }
+  // 몸통은 몸집, 빛, 크기마다 한 번만 그려 두고 숨 쉴 때는 늘여 쓴다
+  const torsos = new Map();
+  function torso(L, tw, th, p) {
+    const q = g.getTransform(), z = Math.ceil(Math.hypot(q.a, q.b) / 12) * 12, k = [L.c, L.suit, tw, th, z, p.bounce, p.sun, p.sunc, L.trim].join(), have = torsos.get(k); if (have) return have; if (torsos.size > 90) torsos.clear();
+    const old = g, cv = document.createElement('canvas'), m = tw * .65 + .06, top = 0, hip = th; cv.width = Math.max(2, Math.ceil(m * 2 * z)); cv.height = Math.max(2, Math.ceil((th + .36) * z)); g = cv.getContext('2d'); g.scale(cv.width / (m * 2), cv.height / (th + .36)); g.translate(m, .12); g.lineJoin = g.lineCap = 'round';
+    // 몸통: 아래쪽에 바닥 빛이 비친다
+    const body = () => { g.beginPath(); g.moveTo(-tw * .4, top); g.quadraticCurveTo(0, top - .06, tw * .42, top); g.quadraticCurveTo(tw * .6, (top + hip) / 2, tw * (L.belly || .52), hip + .07); g.quadraticCurveTo(0, hip + .15, -tw * .52, hip + .07); g.quadraticCurveTo(-tw * .56, (top + hip) / 2, -tw * .4, top); g.closePath(); };
+    body(); let fill = L.c; if (p.bounce) { fill = g.createLinearGradient(0, top, 0, hip + .1); fill.addColorStop(0, mix(L.c, '#ffffff', .12)); fill.addColorStop(.45, L.c); fill.addColorStop(1, mix(L.c, p.bounce, .45)); } g.fillStyle = fill; g.fill(); g.save(); g.clip();
+    if (p.sun) { g.fillStyle = p.sunc || '#fff3c9'; g.globalAlpha = .38; g.beginPath(); g.ellipse(p.sun * tw * .62, top + th * .2, tw * .2, th * .7, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
+    if (L.suit === 'scale') { g.lineWidth = .025; g.strokeStyle = mix(L.c, '#2b1512', .55); g.save(); g.translate(0, top + .1); g.stroke(scales(tw, th)); g.restore(); g.fillStyle = L.trim || GOLD; g.fillRect(-tw, hip - .02, tw * 2, .2); g.fillRect(-.04, top - .1, .08, th + .2); }
+    else if (L.suit === 'bare') { g.fillStyle = L.skin || SKIN; g.beginPath(); g.ellipse(tw * .16, (top + hip) / 2 + .03, tw * .28, th * .62, 0, 0, 7); g.fill(); g.fillStyle = mix(L.skin || SKIN, '#2b1512', .25); dot(tw * .2, hip - .1, .018, .025, '#9b5a3a', 0); }
+    else if (L.suit === 'straw') { g.lineWidth = .03; g.strokeStyle = '#8f6a2e'; g.beginPath(); for (let i = -6; i < 7; i++) { g.moveTo(i * tw * .08, top - .05); g.lineTo(i * tw * .1 + .02, hip + .15); } g.stroke(); g.fillStyle = '#7d5a26'; g.fillRect(-tw, (top + hip) / 2, tw * 2, .04); }
+    else if (L.suit === 'tiger') { g.fillStyle = '#3a211b'; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(-tw * .6, top + i * th * .24); g.lineTo(-tw * .1, top + .05 + i * th * .24); g.lineTo(-tw * .6, top + .07 + i * th * .24); g.fill(); g.beginPath(); g.moveTo(tw * .6, top + .03 + i * th * .24); g.lineTo(tw * .16, top + .07 + i * th * .24); g.lineTo(tw * .6, top + .1 + i * th * .24); g.fill(); } }
+    else { g.lineWidth = .07; g.strokeStyle = L.trim || '#fff3d6'; g.beginPath(); g.moveTo(-tw * .2, top - .04); g.lineTo(tw * .12, top + th * .45); g.lineTo(tw * .3, top - .04); g.stroke(); }
+    g.restore(); body(); g.lineWidth = .045; g.strokeStyle = INK; g.stroke();
+    g = old; torsos.set(k, cv); return cv;
+  }
   function fig(ctx, L, p) {
     g = ctx; g.lineJoin = g.lineCap = 'round'; const st = p.st || { t: p.t || 0 }; st.t = p.t || 0;
     const hd = L.hd || .3, tw = L.tw || .46, th = L.th || .42, lg = L.lg || .34, br = (p.br || 0) * .02, sq = p.sq || 0;
@@ -92,20 +117,11 @@
       g.beginPath(); g.ellipse(fx + .05, dy - bt - .018, (L.lw || .14) * .95, bt, 0, 0, 7); g.fillStyle = L.boot || '#3d2a22'; g.fill(); g.lineWidth = .035; g.strokeStyle = INK; g.stroke(); };
     tilt(-1);
     leg(tw * .26, 0); leg(-tw * .24, .5); tilt(1);
-    // 몸통: 아래쪽에 바닥 빛이 비친다
-    const body = () => { g.beginPath(); g.moveTo(-tw * .4, top); g.quadraticCurveTo(0, top - .06, tw * .42, top); g.quadraticCurveTo(tw * .6, (top + hip) / 2, tw * (L.belly || .52), hip + .07); g.quadraticCurveTo(0, hip + .15, -tw * .52, hip + .07); g.quadraticCurveTo(-tw * .56, (top + hip) / 2, -tw * .4, top); g.closePath(); };
-    body(); let fill = L.c; if (p.bounce) { fill = g.createLinearGradient(0, top, 0, hip + .1); fill.addColorStop(0, mix(L.c, '#ffffff', .12)); fill.addColorStop(.45, L.c); fill.addColorStop(1, mix(L.c, p.bounce, .45)); } g.fillStyle = fill; g.fill(); g.save(); g.clip();
-    if (p.sun) { g.fillStyle = p.sunc || '#fff3c9'; g.globalAlpha = .38; g.beginPath(); g.ellipse(p.sun * tw * .62, top + th * .2, tw * .2, th * .7, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
-    if (L.suit === 'scale') { g.lineWidth = .025; g.strokeStyle = mix(L.c, '#2b1512', .55); const s = .1; for (let y = top + .1, i = 0; y < hip + .1; y += s * .8, i++) for (let x = -tw * .6 + (i % 2) * s / 2; x < tw * .6; x += s) { g.beginPath(); g.arc(x, y, s / 2, 0, 3.14); g.stroke(); } g.fillStyle = L.trim || GOLD; g.fillRect(-tw, hip - .02, tw * 2, .2); g.fillRect(-.04, top - .1, .08, th + .2); }
-    else if (L.suit === 'bare') { g.fillStyle = L.skin || SKIN; g.beginPath(); g.ellipse(tw * .16, (top + hip) / 2 + .03, tw * .28, th * .62, 0, 0, 7); g.fill(); g.fillStyle = mix(L.skin || SKIN, '#2b1512', .25); dot(tw * .2, hip - .1, .018, .025, '#9b5a3a', 0); }
-    else if (L.suit === 'straw') { g.lineWidth = .03; g.strokeStyle = '#8f6a2e'; for (let i = -6; i < 7; i++) { g.beginPath(); g.moveTo(i * tw * .08, top - .05); g.lineTo(i * tw * .1 + .02, hip + .15); g.stroke(); } g.fillStyle = '#7d5a26'; g.fillRect(-tw, (top + hip) / 2, tw * 2, .04); }
-    else if (L.suit === 'tiger') { g.fillStyle = '#3a211b'; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(-tw * .6, top + i * th * .24); g.lineTo(-tw * .1, top + .05 + i * th * .24); g.lineTo(-tw * .6, top + .07 + i * th * .24); g.fill(); g.beginPath(); g.moveTo(tw * .6, top + .03 + i * th * .24); g.lineTo(tw * .16, top + .07 + i * th * .24); g.lineTo(tw * .6, top + .1 + i * th * .24); g.fill(); } }
-    else { g.lineWidth = .07; g.strokeStyle = L.trim || '#fff3d6'; g.beginPath(); g.moveTo(-tw * .2, top - .04); g.lineTo(tw * .12, top + th * .45); g.lineTo(tw * .3, top - .04); g.stroke(); }
-    g.restore(); body(); g.lineWidth = .045; g.strokeStyle = INK; g.stroke();
+    { const t = torso(L, tw, th, p), m = tw * .65 + .06; g.drawImage(t, -m, top - .12, m * 2, (th + .36) * (hip - top) / th); }
     line([[-tw * .5, hip - .01], [tw * .5, hip - .01]], .06, L.belt || '#7c2d24');
     if (L.pad) { dot(tw * .4, top + .07, .12 * L.pad, .1 * L.pad, mix(L.padc || L.c, '#2b1512', .15)); }
     // 머리: 몸보다 살짝 늦게 따라온다
-    g.save(); g.translate(hx, hy); g.rotate((p.head || 0)); g.scale(hd, hd); head(L, p); g.restore();
+    g.save(); g.translate(hx, hy); g.rotate((p.head || 0)); g.drawImage(headPic(L, p, hd), -2.6 * hd, -2.6 * hd, 5.2 * hd, 5.2 * hd); g.restore();
     // 가까운 팔과 무기
     const nh = [0, 0], a = p.a === undefined ? .9 : p.a, sx = -tw * .26, sy = top + .12, x = sx + Math.cos(a) * al, y = sy + Math.sin(a) * al; nh[0] = x; nh[1] = y;
     g.save(); g.translate(x, y); g.rotate(p.w === undefined ? -1.1 : p.w); WEAPON[L.wp || 'none'](p); g.restore(); arm(sx, sy, a, al, sleeve, aw);

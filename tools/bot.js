@@ -32,9 +32,9 @@ if (require.main === module) {
   for (const [name, sk] of Object.entries(SKILL)) if (!only || only === name) for (const hard of [HARD]) {
     const S = C.BATTLES.map(() => ({ w: 0, wm: 0, n: 0, m: 0, top: 0, hit: 0, best: 0 })); let all = 0, mins = [];
     for (let i = 0; i < N; i++) {
-      const R = C.rng(i * 7919 + 13); let deck = C.startDeck(), hp = C.MAXHP, sum = 0, tries = 0;
+      const R = C.rng(i * 7919 + 13); let deck = C.startDeck(), hp = C.MAXHP, sum = 0, tries = 0, falls = 0;
       for (let b = 0; b < C.BATTLES.length;) {
-        const o = { b, deck, hp, seed: i * 1000 + b * 10 + tries, hard: hard && b > 0, tries }, r = battle(o, sk, R); total++;
+        const o = { b, deck, hp, seed: i * 1000 + b * 10 + tries, hard: hard && b > 0, tries, falls }, r = battle(o, sk, R); total++;
         if (r.g.bug || !r.g.over) bad.push({ seed: o.seed, o, log: r.log, why: r.g.bug || '끝나지 않음' });
         if (i < 20) { rep++; if (!replay(r)) bad.push({ o, log: r.log, why: '재현 실패' }); }
         const s = S[b]; s.n++; s.m += r.min; s.hit += r.g.stat.maxHit; s.best += r.g.best; sum += r.min;
@@ -42,7 +42,7 @@ if (require.main === module) {
           s.w++; s.wm += r.min; hp = Math.min(C.MAXHP, r.g.hp + 10);
           for (let k = 0; k < (o.hard ? 2 : 1); k++) deck = deck.concat(C.offer(b, R)[R() * 3 | 0]);
           const p = C.pairs(deck); if (p.length) deck = C.merge(deck, p[0]); b++; tries = 0;
-        } else { if (r.g.why === 'top') s.top++; hp = C.MAXHP; if (++tries > 12) break; }
+        } else { if (r.g.why === 'top') s.top++; hp = C.MAXHP; falls++; if (++tries > 12) break; }
       }
       mins.push(sum);
     }

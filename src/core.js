@@ -31,8 +31,8 @@
 
   // every: 적 공격 사이 박자(여러 개면 차례로) · atk: 공격 방식 · tire: 이 박자가 지나면 적이 지친다
   const BATTLES = [
-    { zone: 0, name: '들도적',      place: '초원 아침', bpm: 60, win: .28, W: 6, hp: 300, every: [16], dmg: 2, bag: 'OIJLTVDI', kind: 0.9, add: '큰북', intro: 1, save: 3 },
-    { zone: 0, name: '산길 두목',   place: '초원 한낮', bpm: 66, win: .27, W: 7, hp: 560, every: [14], dmg: 2, bag: 'OIJLTVDI', kind: 0.85, add: '작은북', size: 2.9, save: 3 },
+    { zone: 0, name: '들도적',      place: '초원 아침', bpm: 60, win: .28, W: 6, hp: 300, every: [16], dmg: 2, bag: 'OIJLTVDI', kind: 0.9, add: '큰북', intro: 1, tire: 1.8, save: 3 },
+    { zone: 0, name: '산길 두목',   place: '초원 한낮', bpm: 66, win: .27, W: 7, hp: 560, every: [14], dmg: 2, bag: 'OIJLTVDI', kind: 0.85, add: '작은북', size: 2.9, tire: 2.4, save: 3 },
     { zone: 0, name: '수비대장',    place: '초원 노을', bpm: 72, win: .26, W: 7, hp: 850, every: [13], dmg: 3, bag: 'OIJLTVD', kind: 0.85, add: '꽹과리', size: 3.2, save: 3 },
     { zone: 1, name: '뱃사공 장수', place: '강가 안개', bpm: 76, win: .25, W: 7, hp: 1000, every: [13], dmg: 3, bag: 'OIJLTVD', kind: 0.8, add: '장구', size: 2.8, flow: 4, news: '물살이 블록을 옆으로 밀어', save: 2 },
     { zone: 1, name: '물길 쌍둥이', place: '강가 비',   bpm: 80, win: .25, W: 8, hp: 1200, every: [10], dmg: 2, bag: 'OIJLTVD', kind: 0.8, add: '징', size: 2.7, atk: ['toss', 'hit'], news: '적이 방해 블록을 던져', save: 2 },
@@ -61,13 +61,13 @@
 
   class Game {
     constructor(o) {
-      const b = BATTLES[o.b], hard = !!o.hard;
-      this.cfg = b; this.W = b.W; this.kind = Math.min(1, b.kind + .15 * (o.tries || 0)); this.hard = hard; this.seed = o.seed;
+      const b = BATTLES[o.b], hard = !!o.hard, help = Math.min(1, (o.falls || 0) * .2) * (hard ? .5 : 1); this.help = help;
+      this.cfg = b; this.W = b.W; this.kind = Math.min(1, b.kind + .15 * (o.tries || 0) + .1 * help); this.hard = hard; this.seed = o.seed;
       this.R = rng(o.seed); this.ev = [];
-      this.bpm = b.bpm * (hard ? 1.12 : 1);
+      this.bpm = b.bpm * (hard ? 1.12 : 1); this.slow = Math.min(5, (o.tries || 0) + Math.round(help * 3)); // 질수록 적이 뜸하게 때린다
       this.grid = Array.from({ length: ROWS }, () => Array(this.W).fill(0));
-      this.ehpMax = this.ehp = Math.round(b.hp * (hard ? 1.25 : 1) * Math.max(.3, 1 - .2 * (o.tries || 0)));
-      this.hp = o.hp; this.guard = 0; this.turnNo = 0; this.cd = this.wait(0) + 4; this.saves = (b.save || 0) + 2 * Math.min(4, o.tries || 0); this.armor = !!b.armor; this.phase = 0; this.flowDir = 1; this.sec = 0; this.tired = 0; this.tire = Math.round((b.tire || 3) * this.bpm); this.dmg = b.dmg + (hard && b.every[0] > 8 ? 1 : 0);
+      this.ehpMax = this.ehp = Math.round(b.hp * (hard ? 1.25 : 1) * Math.max(.3, 1 - .25 * (o.tries || 0) - .35 * help));
+      this.hp = o.hp; this.guard = 0; this.turnNo = 0; this.cd = this.wait(0) + 4; this.saves = (b.save || 0) + 2 * Math.min(4, o.tries || 0) + Math.round(help * 2); this.armor = !!b.armor; this.phase = 0; this.flowDir = 1; this.sec = 0; this.tired = 0; this.tire = Math.round(((b.tire || 3) - help) * this.bpm); this.dmg = b.dmg + (hard && b.every[0] > 8 ? 1 : 0);
       this.weakColor = 1 + (this.R() * 3 | 0);
       this.streak = 0; this.best = 0; this.rest = 0; this.acted = false; this.over = null; this.grounded = false;
       this.stat = { good: 0, perfect: 0, miss: 0, lines: 0, maxHit: 0, beats: 0 };
@@ -80,7 +80,7 @@
       }
       this.next = this.make(); this.spawn();
     }
-    wait(i) { const e = this.cfg.every; return e[i % e.length] - (this.hard && e[i % e.length] > 5 ? 1 : 0); }
+    wait(i) { const e = this.cfg.every; return e[i % e.length] - (this.hard && e[i % e.length] > 5 ? 1 : 0) + this.slow; }
     get nextAtk() { const a = this.cfg.atk || ['hit']; return a[this.turnNo % a.length]; }
     emit(t, d) { const e = Object.assign({ t }, d); this.ev.push(e); return e; }
     draw(s) {

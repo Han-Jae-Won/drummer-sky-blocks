@@ -11,7 +11,7 @@
   const tune = Object.assign({}, BASE, window.__dev && store.get('bk-tune'));
 
   const HOT = '#ff8a3d', LOOK = Art.LOOK, UI = [['#1f5a4c', '#123a33'], ['#1d4a63', '#112c40'], ['#5a1f2b', '#33101a']];
-  LOOK.e4b = Object.assign({}, LOOK.e4, { c: '#d98a3a', hc: '#3a8a94' });
+  LOOK.e4b = Object.assign({}, LOOK.e4, { id: 0, c: '#d98a3a', hc: '#3a8a94' });
   const ATK = { hit: ['때리기', '방패병으로 막아'], toss: ['던지기', '방패 1개가 블록 1개를 막아'], row: ['방해 줄', '빈칸 하나만 메우면 사라져'], fire: ['불화살', '깃발병으로 다시 칠해'], pillar: ['기둥', '옆 칸을 채워 낮게 만들어'] };
 
   // ---------- 카드 그림 ----------
@@ -51,7 +51,7 @@
       const hw = Math.min(w - 20, 560); H = { x: (w - hw) / 2, y: h - hh - 12, w: hw, h: hh }; side = (w - c * bw) / 2;
     } else {
       c = Math.floor(Math.min((h - 24) / ROWS, w * .36 / bw)); side = cl(w * .085, 64, 110); b = { x: Math.round(side), y: Math.round((h - c * ROWS) / 2) };
-      const rx = Math.round(side * 2 + c * bw), rw = w - rx, hh = cl(h * .27, 104, 210); f = { x: rx, y: 0, w: rw, h: h - hh - 62 };
+      const rx = Math.round(side * 2 + c * bw), rw = w - rx, hh = Math.round(cl(h * .27, 104, 210)); f = { x: rx, y: 0, w: rw, h: h - hh - 62 };
       const hw = Math.min(rw - 20, 640); H = { x: rx + (rw - hw) / 2, y: h - hh - 14, w: hw, h: hh };
     }
     L = { w, h, port, c, f, b, H, side, bw: c * bw, hx: port ? w / 2 : f.x + f.w / 2, hy: port ? f.h + 15 : f.h + 24, u: Math.min((f.h - 40) / 4.7, f.w / 10.5) }; sprites = {}; Art.clear();
@@ -162,7 +162,7 @@
   // 병사는 한 번 그려 두고 꺼내 쓴다(달리기 16장, 서기 1장)
   let sprites = {}; const RUN = 16, SOLD = 1.22, STEP = Art.stride({}, 'charge') * SOLD; // 한 바퀴에 나아가는 거리(m)
   const sunSide = () => { const s = SC().sun; return s ? (s[0] > .3 ? 1 : -1) : 0; };
-  const KIND = { r: Object.assign({}, LOOK.spear, { c: '#d8432f', hc: '#e9967f' }), b: Object.assign({}, LOOK.spear, { c: '#2f74cc', hc: '#9cc0ea' }), y: Object.assign({}, LOOK.spear, { c: '#efb22c', hc: '#f7dc96' }) };
+  const KIND = { r: Object.assign({}, LOOK.spear, { id: 0, c: '#d8432f', hc: '#e9967f' }), b: Object.assign({}, LOOK.spear, { id: 0, c: '#2f74cc', hc: '#9cc0ea' }), y: Object.assign({}, LOOK.spear, { id: 0, c: '#efb22c', hc: '#f7dc96' }) };
   function spr(id, f) {
     const k = id + f; if (sprites[k]) return sprites[k]; const s = L.u * SOLD * dpr, c = document.createElement('canvas'); c.width = Math.ceil(s * 3); c.height = Math.ceil(s * 2.3); const x = c.getContext('2d'); x.translate(c.width * .42, c.height * .97); x.scale(s, s);
     const run = f < 0 ? null : f / RUN * Math.PI * 2, bow = id === 'bow'; Art.fig(x, KIND[id] || LOOK[id], run === null ? { t: 1, a: .7, w: bow ? -.2 : -1.25, b: .6, draw: .3, bounce: SC().path, sun: sunSide(), sunc: SC().sun && SC().sun[2] } : { t: 1, run, lean: .2, a: .35 + Math.sin(run) * .2, w: bow ? -.2 : -.12, b: .2 - Math.sin(run) * .5, draw: 1, face: 'yell', bounce: SC().path, sun: sunSide(), sunc: SC().sun && SC().sun[2] }); return sprites[k] = c;
@@ -196,7 +196,7 @@
     if (over) { g.translate(X, y); g.rotate(ease(cl(over * 1.7)) * 1.35); g.globalAlpha = cl(3.2 - over * 1.8); g.translate(-X, -y); } figAt(X, y, S, !away, look, pose); g.restore();
     return [X, y - S * 1.75];
   }
-  function bar(x, y, w, h, v, m, c, left) { pill(x - 3, y - 3, w + 6, h + 6, '#2b1512'); pill(x, y, w, h, '#6b4a3c'); const f = w * cl(v / m); if (f > 2) { g.save(); g.beginPath(); g.roundRect(x, y, w, h, h / 2); g.clip(); g.fillStyle = c; g.fillRect(left ? x : x + w - f, y, f, h); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(left ? x : x + w - f, y + 2, f, h * .28); g.restore(); } }
+  function bar(x, y, w, h, v, m, c, left) { pill(x - 3, y - 3, w + 6, h + 6, '#2b1512'); pill(x, y, w, h, '#6b4a3c'); const f = w * cl(v / m); if (f > 2) { const X = left ? x : x + w - f; pill(X, y, f, h, c); if (f > h) pill(X + h * .3, y + 2, f - h * .6, h * .28, 'rgba(255,255,255,.3)'); } }
   function burst(x, y, r, n, c) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI + .3, q = i % 2 ? r * .45 : r * (.85 + .3 * Math.sin(i * 7)); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); }
 
   let bgC = null, bgK = '', pageC = null, pageK = '';
@@ -266,7 +266,7 @@
     text(ATK[G.nextAtk][0], lx, b.y + 98, 15, CR); text(G.cd, lx, b.y + 124, 30, G.cd <= 3 ? '#ff8a5c' : CR); text('박자 뒤', lx, b.y + 147, 13, CR);
     const rx = b.x + L.bw + L.side / 2 + 2, top = b.y + 74, ghh = Math.max(60, c * ROWS - 74 - 80), m = RULE.steps[2], bw = Math.min(22, L.side - 28), up = cl(1 - (t - vis.up) / .35);
     text('공격', rx, b.y + 10, 15, CR); text(G.mult + '배', rx, b.y + 36, Math.min(30, L.side * .5) * (1 + up * .5), G.level ? '#ffd15c' : CR, 'center', '#2b1512'); text('연속 ' + G.streak, rx, b.y + 58, 14, CR);
-    const X = rx - bw / 2 - 6, v = cl(G.streak / m); pill(X - 3, top - 3, bw + 6, ghh + 6, '#2b1512'); g.save(); g.beginPath(); g.roundRect(X, top, bw, ghh, bw / 2); g.clip(); g.fillStyle = '#6b4a3c'; g.fillRect(X, top, bw, ghh); const q = g.createLinearGradient(0, top, 0, top + ghh); q.addColorStop(0, '#ffd15c'); q.addColorStop(1, '#d8432f'); g.fillStyle = q; g.fillRect(X, top + ghh * (1 - v), bw, ghh * v); g.restore();
+    const X = rx - bw / 2 - 6, v = cl(G.streak / m); pill(X - 3, top - 3, bw + 6, ghh + 6, '#2b1512'); g.fillStyle = '#6b4a3c'; g.beginPath(); g.roundRect(X, top, bw, ghh, bw / 2); g.fill(); const q = g.createLinearGradient(0, top, 0, top + ghh); q.addColorStop(0, '#ffd15c'); q.addColorStop(1, '#d8432f'); g.fillStyle = q; if (v > 0) { g.beginPath(); g.roundRect(X, top + ghh * (1 - v), bw, ghh * v, [Math.max(0, bw / 2 - ghh * (1 - v)), Math.max(0, bw / 2 - ghh * (1 - v)), bw / 2, bw / 2]); g.fill(); }
     RULE.steps.forEach((n, i) => { const y = top + ghh * (1 - n / m), yy = i === 2 ? y + 10 : y; if (i < 2) { g.fillStyle = '#2b1512'; g.fillRect(X, y - 1, bw, 2); } text('×' + 2 ** (i + 1), X + bw + 5, yy, 14, G.streak >= n ? '#ffd15c' : CR, 'left'); });
   }
   let face = null; function drawHint(t) {
@@ -305,7 +305,7 @@
     if (G.count !== goalN && !G.over) { goalN = G.count; goal = G.plan(); }
     guide(near);
     const ft = t < freeze ? vis.ft || t : t; vis.ft = ft;
-    const k = calm ? 0 : shakeA * shakeA * 9 * tune.shake; g.setTransform(dpr, 0, 0, dpr, rand(-k, k) * dpr, rand(-k, k) * dpr);
+    const k = calm ? 0 : shakeA * shakeA * 9 * tune.shake; g.setTransform(dpr, 0, 0, dpr, Math.round(rand(-k, k) * dpr), Math.round(rand(-k, k) * dpr));
     g.clearRect(-20, -20, L.w + 40, L.h + 40); drawBoard(t, ph, near); drawField(ft, ph);
     if (gt < .2 * T) { const n = Math.ceil(-beatPos + .001); if (n > 0 && n < 4) text(n, L.b.x + L.bw / 2, L.b.y + L.c * 8, L.c * 2.8, '#ffd15c', 'center', '#2b1512'); }
     drawHint(t);
@@ -335,7 +335,7 @@
   function setTempo() { T = 60 / (G.bpm * tune.speed); W = Math.min(G.cfg.win * (1 + .12 * Math.min(3, run.tries)) * tune.win * T, .29 * T); }
   function begin(b, hard) {
     run.b = b; run.hard = hard; run.seed = (Math.random() * 1e9) | 0; store.set('bk-run', run);
-    titleOn = false; G = new Game({ b, deck: run.deck, hp: run.hp, seed: run.seed, hard, tries: run.tries }); G.b = b; bgK = pageK = ''; setTempo();
+    titleOn = false; G = new Game({ b, deck: run.deck, hp: run.hp, seed: run.seed, hard, tries: run.tries, falls: run.falls }); G.b = b; bgK = pageK = ''; setTempo();
     gt = -3.4 * T; kNext = 1; kEnd = 1; kSound = -2; fx = []; handKey = ''; hand.innerHTML = ''; goalN = -1; endAt = 0; dropAt = 0;
     vis = { px: G.p.x, py: G.p.y, hp: G.ehpMax, kx: 0, kv: 0, q: 0, drum: -9, hurt: -9, swing: -9, white: -9, join: -9, up: -9, types: [], giant: G.giant, wind: 0, lastHit: 0 };
     G.take(); layout(); drawHand(); close(); mode = 'play'; Sound.place(b); say(b ? `${b + 1}전투 · ${G.cfg.place}` : '하늘에서 블록이 떨어진다!', 3);
