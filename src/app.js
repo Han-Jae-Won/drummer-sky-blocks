@@ -467,7 +467,7 @@
   function open(html, c = '') { ov.innerHTML = html; Lang.dom(ov); ov.className = 'on ' + c; const f = ov.querySelector('.go'); if (f) f.focus({ preventScroll: true }); }
   function close() { ov.className = ''; ov.innerHTML = ''; }
   function soundTest(el) { // 눌러서 소리를 확인: 막혔으면 막혔다고 알려 준다
-    Sound.start(); if (!(Sound.music > .05)) Sound.music = .8; if (!(Sound.fx > .05)) Sound.fx = .9; store.set('bk-vol', [Sound.music, Sound.fx]);
+    Sound.start(); if (!(Sound.music > .05)) Sound.music = .65; if (!(Sound.fx > .05)) Sound.fx = .65; store.set('bk-vol2', [Sound.music, Sound.fx]);
     const msg = ov.querySelector('#snd'); msg.textContent = tr('소리를 켜는 중…'); setTimeout(() => { if (Sound.ready) { Sound.play('hit', 0, 1); Sound.play('up', .5); Sound.play('good', 1, 5); msg.textContent = tr('둥! 소리가 들려? 안 들리면 기기의 미디어 소리를 올려 줘.'); } else msg.textContent = tr('이 화면이 소리를 막고 있어. 크롬 같은 브라우저로 열어 줘.'); if (el) el.blur(); }, 500);
   }
   const on = (sel, fn) => ov.querySelectorAll(sel).forEach((el, i) => el.addEventListener('click', () => { Sound.start(); fn(i, el); }));
@@ -495,7 +495,7 @@
   function pauseMenu() {
     open(`<h2>잠깐 쉬기</h2><div class="row"><button class="go">이어 하기</button><button class="alt" id="hp">도움말</button></div><div class="set"><label for="vM">음악</label><input id="vM" type="range" min="0" max="1" step=".05" value="${Sound.music}"><label for="vF">효과음</label><input id="vF" type="range" min="0" max="1" step=".05" value="${Sound.fx}"></div><div class="row"><button class="alt" id="ez">조작: ${easy ? '쉬움' : '보통'}</button><button class="alt" id="tp">짧은 팁 ${tipsOn ? '끄기' : '켜기'}</button><button class="alt" id="st">소리 확인</button>${micBtn(1)}<button class="alt" id="home">처음으로</button><button class="alt lang" id="lg" lang="${Lang.en ? 'ko' : 'en'}">${Lang.en ? '\ud55c\uad6d\uc5b4' : 'English'}</button></div><p class="sub" id="snd" role="status"></p>`);
     ezBtn(); micOn(); on('#lg', () => { setLang(!Lang.en); drawHand(); pauseMenu(); }); on('.go', resume); on('#hp', () => help(pauseMenu)); on('#st', (i, el) => soundTest(el)); on('#tp', (i, el) => { tipsOn = !tipsOn; store.set('bk-tips', tipsOn ? 1 : 0); el.textContent = tr('짧은 팁 ' + (tipsOn ? '끄기' : '켜기')); }); on('#home', title);
-    $('vM').oninput = e => { Sound.music = +e.target.value; store.set('bk-vol', [Sound.music, Sound.fx]); }; $('vF').oninput = e => { Sound.fx = +e.target.value; store.set('bk-vol', [Sound.music, Sound.fx]); }; $('vF').onchange = () => Sound.play('good', 0, 4); $('vM').onchange = () => Sound.play('rim');
+    $('vM').oninput = e => { Sound.music = +e.target.value; store.set('bk-vol2', [Sound.music, Sound.fx]); }; $('vF').oninput = e => { Sound.fx = +e.target.value; store.set('bk-vol2', [Sound.music, Sound.fx]); }; $('vF').onchange = () => Sound.play('good', 0, 4); $('vM').onchange = () => Sound.play('rim');
   }
   function resume() { close(); gt = (kNext - 2.6) * T; kSound = kNext - 2; mode = 'play'; say('다시 박자를 들어 봐', 1.5); }
   const cardBtn = (c, x = '') => `<button class="pick${CARDS[c.id].weak ? '' : ' strong'}"><b>${CARDS[c.id].name}${stars(c.lv)}</b><i><img src="${Art.portrait(c.id)}" alt="">${art(c.id)}</i><span>${tipOf(c)}</span>${x}</button>`;
@@ -527,7 +527,7 @@
 
   // 만드는 동안만 쓰는 창구: dev.js가 먼저 있을 때만 열린다(완성판에는 dev.js가 없다)
   if (window.__dev) window.__dev({ get G() { return G; }, get gt() { return gt; }, set gt(v) { gt = v; }, get T() { return T; }, get W() { return W; }, get mode() { return mode; }, get run() { return run; }, get fps() { return fps; }, tune, BASE, store, setTempo, useCard, drop, redraw() { bgK = ''; sprites = {}; }, begin: (b, d) => { run = Object.assign(newRun(), d); begin(b, false); } });
-  { const v = store.get('bk-vol'); if (v) { Sound.music = v[0]; Sound.fx = v[1]; } }
+  { const v = store.get('bk-vol2'); if (v) { Sound.music = v[0]; Sound.fx = v[1]; } } // bk-vol2: 부드러운 새 기본값부터 시작한다
   { const v = store.get('bk-lang'); setLang(v ? v === 'en' : !/^ko/i.test(navigator.language || 'ko')); } // 처음에는 기기 말을 따른다
   layout(); title(); requestAnimationFrame(frame);
 })();

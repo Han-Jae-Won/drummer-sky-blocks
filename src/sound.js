@@ -1,7 +1,7 @@
 /* 소리: 실제 악기와 사물을 녹음한 묶음(snd/*.mp3, 출처는 ASSETS.md)을 음높이에 맞춰 골라 친다. 못 불러오면 계산해 만든 소리(build)로 대신한다. */
 (function () {
   'use strict';
-  let ac, beatBus, hitBus, duck, bufs = {}, on = true, vm = .8, vs = .9, rnd = 1;
+  let ac, beatBus, hitBus, duck, bufs = {}, on = true, vm = .65, vs = .65, rnd = 1; // 기본값은 부드럽게: 오래 들어도 귀가 피곤하지 않게
   const R = () => { rnd = (rnd * 16807) % 2147483647; return rnd / 1073741824 - 1; }, TAU = Math.PI * 2, ex = (t, d) => Math.exp(-t / d);
 
   // ---------- 악기 만들기 ----------
@@ -59,7 +59,7 @@
   }
   // ---------- 녹음 묶음 ----------
   const real = {}, turnOf = {}, held = new Map(), MONO = /^(hae|dae|tae|ajaeng|nabal|choir)$/;
-  const GAIN = { gaya: 1.7, 'gaya+': 1.7, geo: 1.5, yang: 1.5, hae: 1.3, dae: 1.5, tae: 1.25, nabal: 1.5, bell: 1.3, kkwaeng: .65, bang: .7, rise: .7, whiz: 1.8, shatter: .6, clop: .8 };
+  const GAIN = { gaya: 1.35, 'gaya+': 1.35, geo: 1.25, yang: 1.15, hae: 1.05, dae: 1.15, tae: .9, nabal: 1, bell: 1, kkwaeng: .38, bang: .4, rise: .5, whiz: 1.2, shatter: .4, clop: .65 }; // 날카로운 악기(꽹과리·방울·태평소)는 특히 낮춘다
   async function loadBank(key, url) {
     const res = await fetch(url); if (!res.ok) throw new Error(url + ' ' + res.status);
     const raw = await res.arrayBuffer(), dc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, SR0), all = await new Promise((ok, no) => { const p = dc.decodeAudioData(raw, ok, no); if (p && p.catch) p.catch(no); }), d = all.getChannelData(0), sr = all.sampleRate;
@@ -76,14 +76,14 @@
     if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(bus); } else g.connect(bus); s.start(Math.max(0, when));
   }
   function init(ctx) {
-    ac = ctx; const pre = ac.createGain(), lim = ac.createDynamicsCompressor(), soft = ac.createWaveShaper(), cu = new Float32Array(1025); lim.threshold.value = -16; lim.knee.value = 10; lim.ratio.value = 6; lim.attack.value = .003; lim.release.value = .14; pre.gain.value = 2;
-    for (let i = 0; i < 1025; i++) { const x = i / 512 - 1, a = Math.abs(x); cu[i] = Math.sign(x) * (a < .6 ? a : .6 + .36 * Math.tanh((a - .6) / .36)); } soft.curve = cu; const lo = ac.createBiquadFilter(), hi = ac.createBiquadFilter(); lo.type = 'lowshelf'; lo.frequency.value = 125; lo.gain.value = -5; hi.type = 'highshelf'; hi.frequency.value = 1900; hi.gain.value = 5.5; pre.connect(lo).connect(hi).connect(lim).connect(soft).connect(ac.destination); // 작게 들리지 않게 키우고, 꼭대기는 부드럽게 눌러 깨지지 않게 한다
+    ac = ctx; const pre = ac.createGain(), lim = ac.createDynamicsCompressor(), soft = ac.createWaveShaper(), cu = new Float32Array(1025); lim.threshold.value = -13; lim.knee.value = 18; lim.ratio.value = 4; lim.attack.value = .006; lim.release.value = .22; pre.gain.value = 1.2;
+    for (let i = 0; i < 1025; i++) { const x = i / 512 - 1, a = Math.abs(x); cu[i] = Math.sign(x) * (a < .7 ? a : .7 + .28 * Math.tanh((a - .7) / .28)); } soft.curve = cu; const lo = ac.createBiquadFilter(), hi = ac.createBiquadFilter(), warm = ac.createBiquadFilter(); lo.type = 'lowshelf'; lo.frequency.value = 140; lo.gain.value = -1.5; hi.type = 'highshelf'; hi.frequency.value = 3400; hi.gain.value = -3; warm.type = 'peaking'; warm.frequency.value = 420; warm.Q.value = .8; warm.gain.value = 1.6; pre.connect(lo).connect(warm).connect(hi).connect(lim).connect(soft).connect(ac.destination); // 고음을 깎고 중저음을 살짝 올려 따뜻하게, 꼭대기는 부드럽게 눌러 깨지지 않게 한다
     beatBus = ac.createGain(); hitBus = ac.createGain(); duck = ac.createGain(); beatBus.connect(duck).connect(pre); hitBus.connect(pre);
     const sr = ac.sampleRate, n = sr * 1.5 | 0, ir = ac.createBuffer(2, n, sr); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0; for (let i = sr * .012 | 0; i < n; i++) { const t = i / sr, a = .75 * Math.exp(-t * 1.6) + .05; y += a * (R() - y); d[i] = y * Math.exp(-t * 4.2) * .42; } for (const [t, v] of [[.011, .5], [.019, .42], [.027, .34], [.037, .28], [.053, .2]]) d[(t + c * .0031) * sr | 0] += v * (c ? 1 : .9); } // 마당에서 치는 듯한 울림: 가까운 벽 몇 번, 갈수록 어두워지는 꼬리
-    const cv = ac.createConvolver(), wet = ac.createGain(), wet2 = ac.createGain(); cv.buffer = ir; wet.gain.value = .3; wet2.gain.value = .12; duck.connect(cv); hitBus.connect(wet2).connect(cv); cv.connect(wet).connect(pre);
+    const cv = ac.createConvolver(), wet = ac.createGain(), wet2 = ac.createGain(); cv.buffer = ir; wet.gain.value = .16; wet2.gain.value = .06; duck.connect(cv); hitBus.connect(wet2).connect(cv); cv.connect(wet).connect(pre); // 울림은 절반으로: 뭉개지지 않게
     vol();
   }
-  function vol() { if (ac) { beatBus.gain.value = on ? vm * .8 : 0; hitBus.gain.value = on ? vs * 1.7 : 0; } }
+  function vol() { if (ac) { beatBus.gain.value = on ? vm * .72 : 0; hitBus.gain.value = on ? vs * 1.05 : 0; } } // 효과음이 음악을 덮지 않게
 
   const S = {
     init, get on() { return on; }, set on(v) { on = v; vol(); }, get music() { return vm; }, set music(v) { vm = v; vol(); }, get fx() { return vs; }, set fx(v) { vs = v; vol(); },
@@ -106,10 +106,10 @@
     card(t, id) { const c = CARD[id]; if (c) { h(c[0], t, c[1], c[2] * soft(), .1); if (id === 'horse') h('neigh', t + .12, .4, 1, .1); } else { h('jing', t, .6, 1); h('crash', t, .35); h('shout', t, .5, .8); h('swish', t, .9, .7); } },
     up(t) { [0, 2, 3, 5].forEach((n, i) => { h('gaya', t + i * .055, .42, inKey(n, 12)); h('bell', t + i * .055, .12, inKey(n, 0), .2); }); h('shout', t + .05, .3, 1.25, -.3); },
     miss: t => h('thud', t, .55, .9), lock: t => h('tile', t, .5, soft()), slam: t => { h('tile', t, .6, .8); h('thud', t, .6, .7); }, step: t => h('step', t, .5, .9 + Math.random() * .3, -.1),
-    shout: (t, v = 1) => h('shout', t, .35 + v * .3, .95 + Math.random() * .1, -.2), hit: (t, v = 1) => { h('boom', t, .55 + v * .35, (1.1 - v * .15) * soft(), .2); h('clank', t + .015, .16 + v * .1, .7 * soft(), .25); h('daego', t, .35 + v * .2, 1.05, .1); h('nabal', t, .12 + v * .12, inKey(0, 5), .15); if (v > .7) [0, 2, 4].forEach((n, i) => h('yang', t + .03 + i * .03, .2, inKey(n + 1, 0), .2)); if (v > 1) h('thud', t + .09, .5, .6, .1); if (v > .8) { h('kkwaeng', t, .25, .8, .2); h('crash', t, .3, .9, .2); } dip(t, .3, .35); },
+    shout: (t, v = 1) => h('shout', t, .22 + v * .2, .95 + Math.random() * .1, -.2), hit: (t, v = 1) => { h('boom', t, .42 + v * .26, (1.05 - v * .15) * soft(), .2); h('clank', t + .015, .1 + v * .06, .7 * soft(), .25); h('daego', t, .3 + v * .16, 1, .1); h('nabal', t, .07 + v * .07, inKey(0, 5), .15); if (v > .7) [0, 2, 4].forEach((n, i) => h('yang', t + .03 + i * .03, .15, inKey(n + 1, 0), .2)); if (v > 1) h('thud', t + .09, .4, .6, .1); if (v > .8) { h('kkwaeng', t, .12, .8, .2); h('crash', t, .16, .9, .2); } dip(t, .45, .35); },
     line: (t, n) => { for (let i = 0; i < 4 + n * 2; i++) { h('tile', t + i * .032, .42, 1.1 + i * .09, -.3 + i * .08); if (i < 6) h('yang', t + i * .045, .26, inKey(i, i > 4 ? 0 : 0), -.2 + i * .08); } h('rise', t, .5, 1.5); },
-    warn: t => { h('rim', t, .6, .7, .3); h('rim', t + .12, .6, .7, .3); h('nabal', t, .3, .84, .35); h('daego', t, .4, .8, .3); }, hurt: t => { h('ouch', t, .7, 1, -.3); h('thud', t, .8, .8, -.3); h('daego', t, .5, .75, .1); h('tile', t + .05, .3, .6, -.2); dip(t, .45, .3); }, block: t => h('clank', t, .6, .85, -.3),
-    heal: t => [0, 2, 4].forEach((n, i) => h('bell', t + i * .08, .28, inKey(n, 0))), arrow: t => h('whiz', t, .5, 1.5), toss: t => h('whiz', t, .6, .8, .3), splash: t => h('splash', t, .4), crack: t => { h('shatter', t, .8, 1, .2); h('boom', t, .7, 1.2, .2); h('crash', t, .45, .85, .2); h('shout', t + .1, .6, 1.1, -.2); dip(t, .2, .5); },
+    warn: t => { h('rim', t, .4, .7, .3); h('rim', t + .12, .4, .7, .3); h('nabal', t, .18, .84, .35); h('daego', t, .32, .8, .3); }, hurt: t => { h('ouch', t, .45, 1, -.3); h('thud', t, .55, .8, -.3); h('daego', t, .4, .75, .1); h('tile', t + .05, .2, .6, -.2); dip(t, .55, .3); }, block: t => h('clank', t, .4, .85, -.3),
+    heal: t => [0, 2, 4].forEach((n, i) => h('bell', t + i * .08, .2, inKey(n, 0))), arrow: t => h('whiz', t, .35, 1.5), toss: t => h('whiz', t, .4, .8, .3), splash: t => h('splash', t, .3), crack: t => { h('shatter', t, .45, 1, .2); h('boom', t, .5, 1.15, .2); h('crash', t, .25, .85, .2); h('shout', t + .1, .4, 1.1, -.2); dip(t, .35, .5); },
     roar: t => { h('choir', t, .5, .7, .3); h('nabal', t, .5, .75, .3); h('nabal', t + .18, .5, 1, .3); [0, .09, .18, .27, .36].forEach((d, i) => h('daego', t + d, .25 + i * .08, .9 + i * .04, .1)); dip(t, .4, .6); }, fire: t => { h('whiz', t, .5, 1.2, .3); h('splash', t + .15, .4, .6, .1); }, tap: t => h('rim', t, .35, .8), rim: t => hit(beatBus, 'rim', t, .8),
     win: t => { [0, .45, .9].forEach((d, i) => { h('daego', t + d, .5, 1, 0); [0, 2, 3].forEach(n => h('yang', t + d + n * .02, .22, inKey(n + i, 0), .2)); }); hit(beatBus, 'choir', t + .9, .3, semi(0)); [[0, 0], [1, 5], [2, 7], [3, 12], [5, 9], [6, 12]].forEach(([i, n]) => { hit(beatBus, 'tae', t + i * .15, .22, semi(n)); hit(beatBus, 'gaya', t + i * .15, .4, semi(n + 12)); }); hit(beatBus, 'jing', t, .45); [0, 2, 3, 5, 6].forEach(i => hit(beatBus, 'buk', t + i * .15, .45)); h('crash', t, .3); h('crash', t + .9, .5, 1); h('shout', t + .45, .7, 1.05); h('shout', t + 1.1, .6, .95, -.3); },
     lose: t => { [7, 5, 3, 0].forEach((n, i) => hit(beatBus, 'dae', t + i * .28, .45, semi(n - 2))); hit(beatBus, 'jing', t + .8, .6, .8); }
@@ -133,16 +133,16 @@
     const t = ac.currentTime + Math.max(0, dt), z = zoneOf(b), all = (k - 1) % 128, sec = all >> 5, bar = all % 32, i = bar + (sec & 1 ? 32 : 0), q = (k - 1) % 4, s = T / 3, slow = T > .62, v2 = b % 3, boss = b === 9, brk = sec === 3 && bar < 16;
     const hum = () => 1 + (Math.random() - .5) * .14, M = (n, w, v, r, p) => hit(beatBus, n, w + (w > t ? Math.random() * .006 : 0), v * hum(), r, p), at_ = j => Math.max(0, Math.min(7, j)), pitch = (j, o = 0) => semi(z.root + z.sc[at_(j)] + o), low = z.low[(i >> 3) % 8], nt = z.mel[i], turn = k % 16 === 0, run = [0, 2, 3, 5, 3, 2];
     // 북: 늘 또렷한 박
-    M('buk', t, q === 0 ? 1 : .68, q === 2 ? 1.06 : 1); if (q === 1) M('buk', t + 2 * s, .3, 1.12); if (q === 0 && (bar % 8 === 0 || brk)) M('daego', t, .5, 1);
-    if (turn) [1, 1.5, 2, 2.5].forEach((j, n) => M(b ? 'sogo' : 'buk', t + j * s, .22 + n * .09, b ? .9 + n * .05 : 1.15, .1));
-    M('bang', t + 2 * s, .1, 1, .4); if (q % 2) M('bang', t + s, .07, 1.1, -.4); if (slow && q === 3) M('rim', t + 1.5 * s, .14, 1.1, .2);
+    M('buk', t, q === 0 ? .85 : .55, q === 2 ? 1.03 : 1); if (q === 1) M('buk', t + 2 * s, .22, 1.08); if (q === 0 && (bar % 8 === 0 || brk)) M('daego', t, .4, 1);
+    if (turn) [1, 1.5, 2, 2.5].forEach((j, n) => M(b ? 'sogo' : 'buk', t + j * s, .18 + n * .07, b ? .9 + n * .05 : 1.1, .1));
+    if (q % 2 === 0) M('bang', t + 2 * s, .05, 1, .4); if (slow && q === 3) M('rim', t + 1.5 * s, .1, 1.1, .2); // 방울은 절반만: 쨍한 소리가 계속 깔리지 않게
     if (brk) { if (q < 3) M('buk', t + s, .34, 1.3, -.2); M('deok', t + 2 * s, .26, 1, .25); if (q === 3) [0, .5, 1, 1.5, 2, 2.5].forEach((j, n) => M('buk', t + j * s, .2 + n * .07, 1.3 - n * .04, .15)); } // 북 놀이: 부르고 받기
     // 바탕: 아쟁 두 소리, 낮은 가야금
     if (bar % 8 === 0) { M('ajaeng', t, b ? .2 : .15, pitch(low), .15); M('ajaeng', t, .1, pitch(low + 2), -.15); } else if (bar % 8 === 4 && slow) M('ajaeng', t, .14, pitch(low), .15);
     if (q === 0) M('gaya', t, .3, pitch(low), -.3); else if (q === 2) M('gaya', t, .2, pitch(low + 2), -.3);
     // 가락: 마디마다 부르는 악기가 바뀐다
     if (!brk && nt >= 0) {
-      const lead = sec === 1 ? 'hae' : 'gaya', lv0 = lead === 'hae' ? .2 : .42, o = lead === 'hae' ? 0 : 12; if (nt > 3 && q === 0) M(lead, t - Math.min(.05, s * .25), lv0 * .35, pitch(nt - 1, o), -.2); M(lead === 'gaya' && q % 2 === 0 && z.mel[(i + 1) % 64] < 0 ? 'gaya+' : lead, t, lv0, pitch(nt, o), -.2);
+      const lead = sec === 1 ? 'hae' : 'gaya', lv0 = lead === 'hae' ? .17 : .36, o = lead === 'hae' ? 0 : 12; if (nt > 3 && q === 0) M(lead, t - Math.min(.05, s * .25), lv0 * .35, pitch(nt - 1, o), -.2); M(lead === 'gaya' && q % 2 === 0 && z.mel[(i + 1) % 64] < 0 ? 'gaya+' : lead, t, lv0, pitch(nt, o), -.2);
       if (v2 === 0 ? k % 2 : v2 === 1 ? q !== 3 : true) M('gaya', t + 2 * s, .17, pitch(nt - 2, v2 === 2 && q === 1 ? 24 : 12), -.3); if (v2 === 2 && q === 2) M('gaya', t + s, .13, pitch(nt + 1, 12), -.3);
       if (sec >= 2) M(sec === 2 ? 'dae' : 'hae', t, sec === 2 ? .15 : .14, pitch(sec === 2 ? nt : nt + 1), .25);
     }
@@ -150,7 +150,7 @@
     if (nt < 0 && !brk && q % 2 === 0 && sec !== 1) [0, 1, 2].forEach(j => M('yang', t + j * s, .12, pitch(low + j + 1), .3)); // 쉬는 자리를 메우는 대답
     // 전투마다 하나씩 늘어나는 악기
     if (b >= 1) { M('sogo', t + 2 * s, .3, 1, .3); if (q === 3 && !turn) M('sogo', t + s, .36, 1.06, .3); }
-    if (b >= 2) { if (q % 2) M('kkwaeng', t, .15, 1, .35); if (q === 3) { M('kkwaeng', t + s, .07, 1.02, .35); M('kkwaeng', t + 2 * s, .11, .98, .35); } }
+    if (b >= 2) { if (q === 1) M('kkwaeng', t, .07, 1, .35); if (q === 3) M('kkwaeng', t + 2 * s, .05, .98, .35); } // 꽹과리는 가끔만 작게
     if (b >= 3) { if (q % 2 === 0) M('gung', t, .46, 1, -.2); M('deok', t + (q === 1 ? s : 2 * s), .24, 1, -.1); if (q === 3) M('deok', t, .3, 1, -.1); }
     if (b >= 4 && bar % 16 === 0) M('jing', t, .36, 1);
     if (b >= 5 && nt >= 0 && !brk && sec !== 2 && (k % 2 || nt > 3)) M('dae', t, .18, pitch(nt), .15);
@@ -159,9 +159,9 @@
     if (b >= 8 && sec % 2 && nt >= 0 && !brk) { M('tae', t, .17, pitch(nt), .1); if (nt > 3) M('tae', t + 2 * s, .1, pitch(nt - 1), .1); }
     if (boss) { M('gung', t + 2 * s, .36, .9); if (q === 3) [0, 1, 2].forEach(j => M('buk', t + j * s, .45 + j * .15, 1.15)); if (bar % 8 === 0) M('choir', t, .24, pitch(low), 0); }
     // 이어 칠수록 두꺼워진다: 2배 작은북, 4배 양금과 합창, 8배 추임새와 꽹과리
-    if (lv > 0) { M('sogo', t + s, .24, .95, .3); M('bang', t, .12, .9, -.4); }
-    if (lv > 1) { M('yang', t + s, .14, pitch(low + 4, 0), -.35); if (q === 0 && !boss) M('choir', t, .16, pitch(low), .1); }
-    if (lv > 2) { M('kkwaeng', t + 2 * s, .1, 1.03, .35); if (q === 3) hit(beatBus, 'shout', t, .12, 1.3, -.4); if (nt >= 0) M('tae', t, .09, pitch(nt), .2); }
+    if (lv > 0) { M('sogo', t + s, .2, .95, .3); }
+    if (lv > 1) { M('yang', t + s, .12, pitch(low + 4, 0), -.35); if (q === 0 && !boss) M('choir', t, .14, pitch(low), .1); }
+    if (lv > 2) { if (q === 3) { M('kkwaeng', t + 2 * s, .05, 1.03, .35); hit(beatBus, 'shout', t, .08, 1.3, -.4); } if (nt >= 0) M('tae', t, .07, pitch(nt), .2); }
     // 적 공격이 다가오면 낮은 북이 촘촘해진다
     if (danger) { const n = 6 - danger; for (let j = 0; j < n; j++) M('daego', t + j * T / n, .1 + .08 * (3 - danger) + j * .02, .7, .3); M('ajaeng', t, .1, semi(z.root + 1), .3); }
   };
