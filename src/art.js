@@ -172,12 +172,14 @@
   };
 
   // ---------- 블록 ----------
-  const COL = [null, '#d8432f', '#2f74cc', '#efb22c', '#8b857b'], tiles = {};
+  const COL = [null, '#d8432f', '#2f74cc', '#efb22c', '#8b857b', '#c9822b', '#3b3440'], tiles = {};
   function tile(c, s) { // 옻칠 나무패: 색 + 새긴 무늬
     s = Math.max(6, Math.round(s)); const k = c + '_' + s; if (tiles[k]) return tiles[k]; const q = 2, cv = document.createElement('canvas'); cv.width = cv.height = s * q; const x = cv.getContext('2d'); x.scale(s * q / 32, s * q / 32);
     const rr = (a, b, w, h, r, f) => { x.beginPath(); x.roundRect(a, b, w, h, r); x.fillStyle = f; x.fill(); }, b = COL[c];
     rr(.5, .5, 31, 31, 5, mix(b, '#1a0a08', .6)); const gr = x.createLinearGradient(0, 2, 0, 29); gr.addColorStop(0, mix(b, '#ffffff', .3)); gr.addColorStop(.3, b); gr.addColorStop(1, mix(b, '#3a0f14', .28)); rr(2, 1.6, 28, 26.6, 4, gr); rr(4, 2.8, 24, 3, 1.5, 'rgba(255,255,255,.38)');
     x.lineWidth = 2.6; x.lineJoin = x.lineCap = 'round'; const draw = (col, dy) => { x.save(); x.translate(16, 16 + dy); x.strokeStyle = x.fillStyle = col; x.beginPath(); if (c === 1) { x.moveTo(0, -7); x.lineTo(7.5, 6); x.lineTo(-7.5, 6); x.closePath(); x.stroke(); } else if (c === 2) { x.arc(0, 0, 7, 0, 7); x.stroke(); x.beginPath(); x.arc(0, 0, 1.8, 0, 7); x.fill(); } else if (c === 3) { x.rect(-6.3, -6.3, 12.6, 12.6); x.stroke(); x.fillRect(-1.8, -1.8, 3.6, 3.6); } else { x.lineWidth = 1.8; x.moveTo(-9, -6); x.lineTo(-2, -1); x.lineTo(-5, 7); x.moveTo(-2, -1); x.lineTo(7, -3); x.lineTo(10, 4); x.stroke(); } x.restore(); };
+    if (c === 5) { rr(4, 9, 24, 17, 2.5, '#7a3f16'); rr(4, 6, 24, 9, 4, '#a85f22'); rr(4, 13, 24, 2.6, 0, '#ffd15c'); rr(8, 6, 3, 20, 0, '#ffd15c'); rr(21, 6, 3, 20, 0, '#ffd15c'); rr(13, 11.5, 6, 7, 1.5, '#ffe9a8'); rr(15, 14, 2, 3, .8, '#7a3f16'); return tiles[k] = cv; } // 보물 상자
+    if (c === 6) { rr(5, 6, 22, 22, 8, '#ffb04a'); rr(6.5, 7.5, 19, 19, 7, '#5a4a66'); rr(6, 11, 20, 2.5, 0, '#d8432f'); rr(6, 20, 20, 2.5, 0, '#d8432f'); rr(10, 9, 3, 15, 1.5, 'rgba(255,255,255,.22)'); x.strokeStyle = '#e6c88a'; x.lineWidth = 2; x.beginPath(); x.moveTo(16, 7); x.quadraticCurveTo(16, 2.5, 22, 3.5); x.stroke(); x.fillStyle = '#ff8a3d'; x.beginPath(); x.arc(23, 4, 3, 0, 7); x.fill(); x.fillStyle = '#ffe9a8'; x.beginPath(); x.arc(23, 4, 1.4, 0, 7); x.fill(); return tiles[k] = cv; } // 화약통
     draw('rgba(40,10,5,.5)', 1); draw(c === 4 ? 'rgba(50,42,36,.7)' : '#fff4d8', -.4); return tiles[k] = cv;
   }
 
