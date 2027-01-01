@@ -51,11 +51,11 @@
   class Game {
     constructor(o) {
       const b = BATTLES[o.b], hard = !!o.hard;
-      this.cfg = b; this.W = b.W; this.hard = hard; this.seed = o.seed;
+      this.cfg = b; this.W = b.W; this.kind = Math.min(1, b.kind + .15 * (o.tries || 0)); this.hard = hard; this.seed = o.seed;
       this.R = rng(o.seed); this.ev = [];
       this.bpm = b.bpm * (hard ? 1.12 : 1);
       this.grid = Array.from({ length: ROWS }, () => Array(this.W).fill(0));
-      this.ehpMax = this.ehp = Math.round(b.hp * (hard ? 1.25 : 1) * Math.max(.55, 1 - .15 * (o.tries || 0)));
+      this.ehpMax = this.ehp = Math.round(b.hp * (hard ? 1.25 : 1) * Math.max(.4, 1 - .2 * (o.tries || 0)));
       this.hp = o.hp; this.guard = 0; this.every = b.every - (hard ? 1 : 0); this.cd = this.every + 4; this.dmg = b.dmg + (hard ? 1 : 0);
       this.weakColor = 1 + (this.R() * 3 | 0);
       this.streak = 0; this.best = 0; this.rest = 0; this.acted = false; this.over = null; this.grounded = false;
@@ -79,7 +79,7 @@
       if (q) return { s: q.s, r: q.r || 0, c, x: q.x, y: q.y };
       if (!this.bag.length) this.bag = shuffle([...this.cfg.bag], this.R);
       let i = this.bag.length - 1;                    // 첫 구역은 놓기 좋은 블록을 자주 준다
-      if (this.p && this.R() < this.cfg.kind) { let top = -1e9; this.bag.forEach((s, j) => { const t = this.plan({ s, r: 0, c, x: (this.W - SHAPES[s].length) >> 1, y: 0 }); if (t && t.v > top) { top = t.v; i = j; } }); }
+      if (this.p && this.R() < this.kind) { let top = -1e9; this.bag.forEach((s, j) => { const t = this.plan({ s, r: 0, c, x: (this.W - SHAPES[s].length) >> 1, y: 0 }); if (t && t.v > top) { top = t.v; i = j; } }); }
       const s = this.bag.splice(i, 1)[0], n = SHAPES[s].length, top = Math.min(...cellsOf(s, 0).map(p => p[1]));
       return { s, r: 0, c, x: (this.W - n) >> 1, y: -top };
     }
