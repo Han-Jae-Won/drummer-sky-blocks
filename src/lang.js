@@ -10,7 +10,7 @@
   const D = {
     // 카드
     '한 칸 밀기': 'Push 1 step', '끝까지 밀기': 'Push to wall', '돌리고 막기': 'Turn + block', '돌리고 쏘기': 'Turn + shoot', '약점 색 칠하기': 'Paint weak color', '체력 채우기': 'Heal', '카드 새로 뽑기': 'Draw new cards', '놓고 빈칸 메우기': 'Drop + fill gaps', '아래 두 줄 부수기': 'Break low 2 rows', '가장 찬 두 줄': 'Fullest 2 rows', '위 두 줄, 연속 지킴': 'Top 2, keep combo', '부수고 적 늦추기': 'Break + slow foe', '위험!': 'Risky!',
-    '@ 왼쪽': '@ left', '@ 오른쪽': '@ right', '◀ 왼쪽 이동': '◀ Move left', '오른쪽 이동 ▶': 'Move right ▶', '⟳ 바꾸기': '⟳ Turn', '왼쪽 이동': 'Move left', '오른쪽 이동': 'Move right', 바꾸기: 'Turn', '@ · 한 칸 밀기': '@ · Push 1 step', '@ · 끝까지 밀기': '@ · Push to wall', '@ · 돌리고 막기': '@ · Turn + block', '@ · 돌리고 쏘기': '@ · Turn + shoot',
+    '@ 왼쪽': '@ left', '@ 오른쪽': '@ right', '◀ 왼쪽 이동': '◀ Move left', '오른쪽 이동 ▶': 'Move right ▶', '⟳ 바꾸기': '⟳ Turn', '↓ 내리기': '↓ Drop', 돌리기: 'Turn', '왼쪽 이동': 'Move left', '오른쪽 이동': 'Move right', 바꾸기: 'Turn', '@ · 한 칸 밀기': '@ · Push 1 step', '@ · 끝까지 밀기': '@ · Push to wall', '@ · 돌리고 막기': '@ · Turn + block', '@ · 돌리고 쏘기': '@ · Turn + shoot',
     // 보물
     '금 북채': 'Gold Drumstick', '딱! 치면 연속이 1 더': 'Perfect hits give +1 combo', '무쇠 솥': 'Iron Pot', '줄을 채우면 체력 +1': 'Each cleared row heals 1', '비늘 갑옷': 'Scale Mail', '방패 3개로 시작, 맞으면 1개': 'Start with 3 shields, +1 when hit', 말방울: 'Horse Bell', '돌격한 뒤에도 연속 2 남음': 'Keep 2 combo after a charge', 찻주전자: 'Teapot', '쉬어도 연속이 안 줄어': 'Resting never drops combo', 쇠망치: 'Hammer', '방해 블록이 2배로 아파': 'Junk blocks hit for double', '장수 도장': "General's Seal", '장수를 써도 연속이 반 남아': 'Generals keep half your combo', '화약 상자': 'Powder Box', '화약통으로 시작, 폭발 2배': 'Start with a bomb, blasts ×2', '약점 지도': 'Spy Map', '약점 색이 3배로 아파': 'Weak color hits for triple',
     // 적 소식
